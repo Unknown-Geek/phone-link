@@ -37,6 +37,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let phoneApps: PhoneAppsModel
     let mirroring: ScreenMirroringModel
     let updates: UpdateModel
+    let clipboardShelf: ClipboardShelfModel
+    let hotKeyManager = GlobalHotKeyManager()
 
     private var mainWindow: NSWindow?
     private var signInWindow: NSWindow?
@@ -46,6 +48,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var incomingCallPanel: NSPanel?
     private var callWindow: NSPanel?
     private var updateWindow: NSWindow?
+    private var clipboardShelfPanel: ClipboardShelfPanel?
     private var mirrorWindows: MirrorWindows?
     private var observers: [(NotificationCenter, NSObjectProtocol)] = []
     /// Quitting was answered `terminateLater`; the reply is sent once.
@@ -142,9 +145,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             phoneName: { controller.phone?.name }
         )
         updates = UpdateModel()
+        clipboardShelf = ClipboardShelfModel(api: controller.clipboard, hub: hub)
 
         super.init()
 
+        clipboardShelf.presentPanel = { [weak self] in self?.toggleClipboardShelf() }
         updates.presentWindow = { [weak self] in self?.showUpdateWindow() }
         // The updater quits from a main-actor task. Quitting waits for applicationShouldTerminate's
         // reply in a nested run loop, and that reply comes from main-actor tasks, which cannot run while
@@ -249,6 +254,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             .environment(phoneApps)
             .environment(mirroring)
             .environment(updates)
+            .environment(clipboardShelf)
     }
 
     /// An action that failed, in an alert.
@@ -290,6 +296,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
 
         edges.notifier.activate()
+        registerShortcuts()
         observeSystemEvents()
         observeWindows()
         showDockBadge()
@@ -375,6 +382,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             object: nil,
             suspensionBehavior: .deliverImmediately
         )
+
+        let shortcut = NotificationCenter.default.addObserver(
+            forName: .clipboardShelfShortcutChanged,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated {
+                self?.registerShortcuts()
+            }
+        }
+        observers.append((NotificationCenter.default, shortcut))
+    }
+
+    private func registerShortcuts() {
+        hotKeyManager.register(GlobalShortcut.saved(forKey: PreferenceKeys.clipboardShelfShortcut)) { [weak self] in
+            self?.toggleClipboardShelf()
+        }
     }
 
     @objc private func screenLocked(_ notification: Notification) {
@@ -573,6 +597,33 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let visible = screen.visibleFrame
         let size = panel.frame.size
         panel.setFrameOrigin(NSPoint(x: visible.maxX - size.width - 12, y: visible.maxY - size.height - 12))
+    }
+
+    // MARK: - Clipboard Shelf
+
+    func toggleClipboardShelf() {
+        if let panel = clipboardShelfPanel, panel.isVisible {
+            panel.orderOut(nil)
+        } else {
+            showClipboardShelf()
+        }
+    }
+
+    func showClipboardShelf() {
+        let panel: ClipboardShelfPanel
+        if let existing = clipboardShelfPanel {
+            panel = existing
+        } else {
+            panel = ClipboardShelfWindow.make(
+                rootView: environments(
+                    ClipboardShelfView(onDismiss: { [weak self] in self?.clipboardShelfPanel?.orderOut(nil) })
+                )
+            )
+            clipboardShelfPanel = panel
+        }
+        clipboardShelf.panelOpened()
+        panel.orderFrontRegardless()
+        panel.makeKey()
     }
 
     /// The call window: a floating panel for the calls placed or answered on this Mac. Closing it
