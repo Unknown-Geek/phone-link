@@ -22,6 +22,39 @@ fn files_and_markers_mean_nothing_recognized() {
     assert_eq!(classify(&types(&[uti::FILE_URL, uti::PLAIN_TEXT, uti::TIFF])), None);
     assert_eq!(classify(&types(&[uti::PLAIN_TEXT, uti::CONCEALED])), None);
     assert_eq!(classify(&types(&[uti::TRANSIENT, uti::HTML, uti::PLAIN_TEXT])), None);
+    assert_eq!(classify(&types(&[uti::PLAIN_TEXT, uti::AUTO_GENERATED])), None);
+    assert_eq!(classify(&types(&[uti::PNG, uti::CONCEALED, uti::TRANSIENT, uti::AUTO_GENERATED])), None);
+
+    assert!(has_private_marker(&types(&[uti::CONCEALED])));
+    assert!(has_private_marker(&types(&[uti::TRANSIENT])));
+    assert!(has_private_marker(&types(&[uti::AUTO_GENERATED])));
+    assert!(!has_private_marker(&types(&[uti::PLAIN_TEXT])));
+    assert!(has_files(&types(&[uti::FILE_URL])));
+    assert!(!has_files(&types(&[uti::PLAIN_TEXT])));
+}
+
+#[test]
+fn file_urls_decode_to_local_paths() {
+    assert_eq!(file_path_from_url(b"file:///tmp/a.txt").as_deref(), Some("/tmp/a.txt"));
+    assert_eq!(file_path_from_url(b"file:///tmp/hello%20world.txt").as_deref(), Some("/tmp/hello world.txt"));
+    assert_eq!(file_path_from_url(b"  file://localhost/tmp/x%2Fy  ").as_deref(), Some("/tmp/x/y"));
+    assert_eq!(file_path_from_url(b"file:///tmp/%C3%A9.txt").as_deref(), Some("/tmp/\u{e9}.txt"));
+    assert_eq!(file_path_from_url(b"file://otherhost/tmp/a"), None);
+    assert_eq!(file_path_from_url(b"https://example.com/a"), None);
+    assert_eq!(file_path_from_url(b"file:///tmp/%zz"), None);
+    assert_eq!(file_path_from_url(b"file:///tmp/%FF"), None, "invalid UTF-8");
+    assert_eq!(file_path_from_url(b"not utf8 \xFF"), None);
+}
+
+#[test]
+fn the_memory_pasteboard_reports_its_source_app() {
+    let pasteboard = MemoryPasteboard::new();
+    assert_eq!(pasteboard.source_app(), None);
+    let app = PasteboardSourceApp { bundle_id: "com.apple.TextEdit".into(), display_name: "TextEdit".into() };
+    pasteboard.set_source_app(Some(app.clone()));
+    assert_eq!(pasteboard.source_app(), Some(app));
+    pasteboard.set_source_app(None);
+    assert_eq!(pasteboard.source_app(), None);
 }
 
 #[test]

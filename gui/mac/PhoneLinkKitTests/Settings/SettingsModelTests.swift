@@ -1170,6 +1170,34 @@ private final class SettingsFakeClipboard: ClipboardApiProtocol, @unchecked Send
         try engine.write("setPhoneToggle(\(enabled))")
         toggle = enabled
     }
+
+    func listHistory(filter: ClipboardHistoryFilter, query: String, limit: UInt32, offset: UInt32) throws -> [ClipboardHistoryItem] {
+        preconditionFailure("the settings do not call \(#function)")
+    }
+
+    func togglePin(id: Int64) throws -> Bool {
+        preconditionFailure("the settings do not call \(#function)")
+    }
+
+    func deleteHistoryItem(id: Int64) throws {
+        preconditionFailure("the settings do not call \(#function)")
+    }
+
+    func clearUnpinnedHistory() throws -> UInt32 {
+        preconditionFailure("the settings do not call \(#function)")
+    }
+
+    func restoreHistoryItem(id: Int64) throws {
+        preconditionFailure("the settings do not call \(#function)")
+    }
+
+    func historySettings() throws -> ClipboardHistorySettings {
+        preconditionFailure("the settings do not call \(#function)")
+    }
+
+    func setHistorySettings(enabled: Bool, excludeOtpCodes: Bool, unpinnedLimit: UInt32) throws -> ClipboardHistorySettings {
+        preconditionFailure("the settings do not call \(#function)")
+    }
 }
 
 private final class SettingsFakeDeviceStatus: DeviceStatusApiProtocol, @unchecked Sendable {

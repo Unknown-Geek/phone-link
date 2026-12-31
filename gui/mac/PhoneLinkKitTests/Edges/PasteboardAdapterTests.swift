@@ -74,6 +74,17 @@ struct PasteboardAdapterTests {
         #expect(complete.changeCount > written.changeCount)
     }
 
+    @Test func theSourceAppComesFromTheInjectedReader() throws {
+        let pasteboard = NSPasteboard(name: NSPasteboard.Name("phonelink-test-\(UUID().uuidString)"))
+        defer { pasteboard.releaseGlobally() }
+        let app = PasteboardSourceApp(bundleId: "com.apple.TextEdit", displayName: "TextEdit")
+        let adapter = PasteboardAdapter(pasteboard: pasteboard, setData: { $0.setData($1, forType: $2) }, sourceApp: { app })
+        #expect(adapter.sourceApp() == app)
+
+        let unknown = PasteboardAdapter(pasteboard: pasteboard, setData: { $0.setData($1, forType: $2) }, sourceApp: { nil })
+        #expect(unknown.sourceApp() == nil)
+    }
+
     @Test func anEmptyPasteboardHasNoTypes() throws {
         try Self.withPasteboard { (pasteboard, adapter) throws in
             pasteboard.clearContents()

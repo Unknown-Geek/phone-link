@@ -254,6 +254,10 @@ impl ClipboardPasteboard for GatedPasteboard {
     fn write(&self, representations: Vec<ClipboardPasteboardData>) -> Result<ClipboardPasteboardWrite, EdgeError> {
         self.inner.write(representations)
     }
+
+    fn source_app(&self) -> Option<phonelink_engine::features::clipboard::pasteboard::PasteboardSourceApp> {
+        self.inner.source_app()
+    }
 }
 
 /// The scripted phone's answers on `/DeviceResourceManager`.

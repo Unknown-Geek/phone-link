@@ -1,11 +1,14 @@
-//! The clipboard's persisted settings — its inputs.
+//! The clipboard's persisted settings and history.
 //!
 //! It covers the global switch (an app setting, default on; it also decides whether the PC
 //! advertises `CLIPBOARD`) and, per phone, `clipboardEnabled` (default off) and
-//! `clipboardFeatureStatusUpToDate` (default true).
+//! `clipboardFeatureStatusUpToDate` (default true), plus the global clipboard history
+//! ([`history`]) and its settings.
 //!
 //! The last announced hash lives
 //! in memory only and is not here.
+
+pub mod history;
 
 use rusqlite::OptionalExtension;
 
@@ -25,10 +28,26 @@ pub const CAPABILITY: &str = "CLIPBOARD";
 
 pub const FEATURE: &str = "clipboard";
 
-pub const GLOBAL_MIGRATIONS: &[&str] = &["CREATE TABLE setting (
+pub const GLOBAL_MIGRATIONS: &[&str] = &[
+    "CREATE TABLE setting (
         name TEXT NOT NULL PRIMARY KEY,
         value INTEGER NOT NULL
-    );"];
+    );",
+    "CREATE TABLE clip_history (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        created_at_ms INTEGER NOT NULL,
+        origin TEXT NOT NULL,
+        phone_id TEXT,
+        kind TEXT NOT NULL,
+        content_hash TEXT NOT NULL,
+        text_content TEXT,
+        html_content TEXT,
+        blob_path TEXT,
+        source_app_bundle_id TEXT,
+        source_app_name TEXT,
+        is_pinned INTEGER NOT NULL DEFAULT 0
+    );",
+];
 
 pub const PHONE_MIGRATIONS: &[&str] = &["CREATE TABLE phone_setting (
         name TEXT NOT NULL PRIMARY KEY,
@@ -86,8 +105,29 @@ fn store_phone(phone: &DcgClient) -> DcgClient {
     DcgClient::new(phone.id.to_ascii_lowercase(), phone.env)
 }
 
+/// Reads an integer setting from the `setting` table.
+fn read_int(db: &FeatureDb, name: &str, default: i64) -> Result<i64, StoreError> {
+    let stored: Option<i64> =
+        db.read(|c| c.query_row("SELECT value FROM setting WHERE name = ?1", [name], |r| r.get(0)).optional())?;
+    Ok(stored.unwrap_or(default))
+}
+
+/// Writes an integer setting; returns whether the effective value changed.
+fn write_int(db: &FeatureDb, name: &str, default: i64, value: i64) -> Result<bool, StoreError> {
+    db.transaction(|tx| {
+        let before: Option<i64> =
+            tx.query_row("SELECT value FROM setting WHERE name = ?1", [name], |r| r.get(0)).optional()?;
+        tx.execute(
+            "INSERT INTO setting (name, value) VALUES (?1, ?2) ON CONFLICT (name) DO UPDATE SET value = excluded.value",
+            rusqlite::params![name, value],
+        )?;
+        Ok::<_, StoreError>(before.unwrap_or(default) != value)
+    })
+}
+
 /// The global settings database and the per-phone databases.
 pub struct ClipboardStore {
+    location: StoreLocation,
     global: FeatureDb,
     phones: PhoneStores,
 }
@@ -95,6 +135,7 @@ pub struct ClipboardStore {
 impl ClipboardStore {
     pub fn open(location: &StoreLocation) -> Result<Self, StoreError> {
         Ok(Self {
+            location: location.clone(),
             global: FeatureDb::open_global(location, FEATURE, GLOBAL_MIGRATIONS)?,
             phones: PhoneStores::new(location.clone(), FEATURE, PHONE_MIGRATIONS),
         })

@@ -48,7 +48,10 @@ async fn an_announcement_is_pulled_and_written_without_an_echo() {
     assert_eq!(drm.payload, [&[0x08, 0x01, 0x12, 0x24][..], CID.as_bytes()].concat());
     assert_eq!(drm.resource_path, "/clipboard");
     assert_eq!(w.pasteboard.writes(), vec![vec![rep(uti::PLAIN_TEXT, b"hello")]]);
-    assert_eq!(w.take_events(), vec![ClipboardEvent::Received { phone: phone_id(), kind: ClipKind::Text }]);
+    assert_eq!(
+        w.take_events(),
+        vec![ClipboardEvent::Received { phone: phone_id(), kind: ClipKind::Text }, ClipboardEvent::HistoryUpdated,]
+    );
 
     // The app's own write is not announced back.
     after_copy().await;

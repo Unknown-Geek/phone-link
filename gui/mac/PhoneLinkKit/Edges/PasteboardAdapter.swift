@@ -11,17 +11,36 @@ public final class PasteboardAdapter: ClipboardPasteboard {
     /// Writes one representation: `NSPasteboard.setData(_:forType:)`, whose `false` is the
     /// pasteboard refusing it (a test stands in a pasteboard that refuses one).
     typealias SetData = @Sendable (NSPasteboard, Data, NSPasteboard.PasteboardType) -> Bool
+    /// The application that owned the pasteboard content, when a local change is read.
+    typealias SourceApp = @Sendable () -> PasteboardSourceApp?
 
     private let pasteboard: OSAllocatedUnfairLock<NSPasteboard>
     private let setData: SetData
+    private let readSourceApp: SourceApp
 
     public convenience init(pasteboard: NSPasteboard = .general) {
-        self.init(pasteboard: pasteboard) { $0.setData($1, forType: $2) }
+        self.init(
+            pasteboard: pasteboard,
+            setData: { $0.setData($1, forType: $2) },
+            sourceApp: Self.frontmostApp
+        )
     }
 
-    init(pasteboard: NSPasteboard, setData: @escaping SetData) {
+    init(
+        pasteboard: NSPasteboard,
+        setData: @escaping SetData,
+        sourceApp: @escaping SourceApp = PasteboardAdapter.frontmostApp
+    ) {
         self.pasteboard = OSAllocatedUnfairLock(uncheckedState: pasteboard)
         self.setData = setData
+        self.readSourceApp = sourceApp
+    }
+
+    static func frontmostApp() -> PasteboardSourceApp? {
+        guard let app = NSWorkspace.shared.frontmostApplication, let bundleId = app.bundleIdentifier else {
+            return nil
+        }
+        return PasteboardSourceApp(bundleId: bundleId, displayName: app.localizedName ?? bundleId)
     }
 
     public func changeCount() throws -> Int64 {
@@ -50,5 +69,9 @@ public final class PasteboardAdapter: ClipboardPasteboard {
             }
             return ClipboardPasteboardWrite(changeCount: changeCount, failure: nil)
         }
+    }
+
+    public func sourceApp() -> PasteboardSourceApp? {
+        readSourceApp()
     }
 }
