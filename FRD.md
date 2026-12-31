@@ -238,6 +238,15 @@ Agents must audit and reuse these existing subsystems rather than duplicating th
 * Update `ScreenMirroringModel.swift` and `ConnectedCameraModel.swift` to inspect engine session-busy errors returned from `screen-mirroring` and `connected-camera`.
 * Replace generic failure alerts with a clear banner: `"Your phone screen is currently in use on another computer"` with a **"Try Taking Over"** button (which sends a clean session-start request after stopping stale local state).
 
+### FR-09: Native Link to Windows Mirroring Smoothness
+
+**Context:** Improve frame delivery in the built-in Link to Windows (`nano`) mirroring path without replacing it with ADB mirroring or adding a second decoder.
+
+* In `gui/mac/PhoneLinkKit/Edges/Camera/H264Decoder.swift`, scan Annex-B NAL start codes directly from `Data.withUnsafeBytes`; do not copy each complete frame into a `[UInt8]` array. Request hardware decoding where available and enable asynchronous VideoToolbox decompression. Deliver decoded `CVPixelBuffer`s to `MirrorVideoLayer.present` without waiting synchronously for asynchronous frames or holding the per-stream decode lock while waiting.
+* In `engine/crates/screen-mirroring/src/runtime/setup.rs`, request up to 60 fps for `PhoneScreenOnly` when supported by the phone. Do not impose a 30 fps cap solely because `wire::flag::MAX_FPS_60` is false; retain a 30 fps fallback when the phone cannot provide 60 fps.
+* In `engine/crates/nano/src/channel/video/mod.rs`, constrain selected formats to at most 1920×1080, with 1280×720 available for slower Wi-Fi. Ensure the selected codec is H.264 for the existing macOS decoder, which parses H.264 NAL units. Log the selected `VideoFormat` in `windows.rs` so the negotiated resolution and codec can be verified.
+* **Acceptance Criteria:** Decoder tests cover Annex-B scanning without a full-frame byte-array conversion and asynchronous frame delivery. Engine tests cover resolution selection and H.264 selection, including 720p fallback. After reconnecting to a phone, confirm the outgoing configuration requests the supported frame rate and logs the selected format; verify frame delivery does not synchronously wait for decode completion. Run `just check` and `just gui-build`.
+
 ---
 
 ## 5. Non-Functional Requirements and Architecture Invariants
@@ -301,3 +310,6 @@ Execute these work packages sequentially or in parallel along non-overlapping fi
 * **WP-8 (Optional Phase 3): Hybrid `adb-bridge` Crate with Tailscale/MagicDNS Support (FR-07)**
   * *Touches:* `engine/crates/adb-bridge/`, `engine/Cargo.toml`, `engine/src/api/`, `FileTransferModel.swift`, `ScreenMirroringModel.swift`, `SettingsAdvancedPane.swift`.
   * *Exit Gate:* `just check` passes with ADB disabled by default, mocked USB > LAN > Tailscale routing priority tests passing, MagicDNS bypassing mDNS, and non-Tailscale public IP warning verified.
+* **WP-9 (macOS + Rust): Native Link to Windows Mirroring Smoothness (FR-09)**
+  * *Touches:* `gui/mac/PhoneLinkKit/Edges/Camera/H264Decoder.swift`, `engine/crates/screen-mirroring/src/runtime/setup.rs`, `engine/crates/nano/src/channel/video/mod.rs`, and the relevant `windows.rs` format logging site.
+  * *Exit Gate:* `just check` and `just gui-build` pass; tests cover Annex-B scanning, asynchronous decode delivery, H.264 format selection, and the 1080p/720p resolution bounds. On a supported phone, verify the negotiated config requests up to 60 fps and logs the chosen format; verify decode delivery does not wait synchronously per frame.
