@@ -200,10 +200,11 @@ public final class FileTransferModel {
     }
 
     /// Sends `files` handed to the app from outside its windows: notifications report the progress
-    /// and the outcome.
-    public func sendFromOutside(_ files: [URL]) {
+    /// and the outcome. Returns the send task so a caller staging files can clean up afterwards.
+    @discardableResult
+    public func sendFromOutside(_ files: [URL]) -> Task<Void, Never> {
         let paths = files.map(\.path)
-        Task { [api] in
+        return Task { [api] in
             do {
                 // The engine's notifications show the outcome.
                 Self.logFailure(of: try await api.send(paths: paths, origin: .shareMenu))

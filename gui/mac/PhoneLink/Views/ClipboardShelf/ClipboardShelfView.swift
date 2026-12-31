@@ -196,7 +196,7 @@ struct ClipboardShelfView: View {
         case kVK_DownArrow where modifiers.isEmpty:
             model.selectNext()
             return true
-        case kVK_Return, kVK_ANSI_KeypadEnter where modifiers.isEmpty:
+        case kVK_Return where modifiers.isEmpty, kVK_ANSI_KeypadEnter where modifiers.isEmpty:
             if model.copySelected() {
                 onDismiss()
             }

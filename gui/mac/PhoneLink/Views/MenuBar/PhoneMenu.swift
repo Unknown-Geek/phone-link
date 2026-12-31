@@ -11,6 +11,7 @@ struct PhoneMenu: View {
     @Environment(AppNavigator.self) private var navigator
     @Environment(UpdateModel.self) private var updates
     @Environment(ClipboardShelfModel.self) private var clipboardShelf
+    @Environment(LinkRingModel.self) private var linkRing
     @Environment(\.openSettings) private var openSettings
 
     var body: some View {
@@ -38,6 +39,7 @@ struct PhoneMenu: View {
         Divider()
         Button("Open Phone Link") { navigator.showWindow() }
         Button("Clipboard Shelf") { clipboardShelf.showPanel() }
+        Button("Link Ring") { linkRing.show() }
         Button("Settings…") {
             // An app without a Dock icon is not active while its menu is open; without this the
             // window opens behind the app in front.

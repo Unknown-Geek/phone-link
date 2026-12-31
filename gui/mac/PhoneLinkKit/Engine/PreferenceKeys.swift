@@ -26,4 +26,6 @@ public enum PreferenceKeys {
     public static let callControlIntroShown = "callControlIntroShown"
     /// The global shortcut that opens the Clipboard Shelf (`GlobalShortcut` raw value, or `none`).
     public static let clipboardShelfShortcut = "clipboardShelfShortcut"
+    /// The global shortcut that opens the Link Ring (`GlobalShortcut` raw value, or `none`).
+    public static let linkRingShortcut = "linkRingShortcut"
 }
