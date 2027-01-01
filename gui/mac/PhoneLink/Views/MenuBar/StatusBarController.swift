@@ -216,8 +216,13 @@ final class StatusBarController: NSObject {
             }
             if mirroring.isOffered {
                 menu.addItem(actionItem(String(localized: "Open Phone Screen"), symbol: "iphone") {
-                    NSApp.activate()
-                    mirroring.openPhoneScreen()
+                    DispatchQueue.main.async {
+                        if NSApp.activationPolicy() != .regular {
+                            NSApp.setActivationPolicy(.regular)
+                        }
+                        NSApp.activate(ignoringOtherApps: true)
+                        mirroring.openPhoneScreen()
+                    }
                 })
             }
             if let tile = camera.tile {

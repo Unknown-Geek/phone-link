@@ -506,9 +506,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func makeMainWindow() -> NSWindow {
-        let window = NSWindow(contentViewController: NSHostingController(rootView: environments(MainWindow())))
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 1180, height: 740),
+            styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
+            backing: .buffered,
+            defer: true
+        )
+        window.contentViewController = NSHostingController(rootView: environments(MainWindow()))
         window.title = String(localized: "Phone Link")
-        window.styleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]
         window.toolbarStyle = .unified
         window.setContentSize(NSSize(width: 1180, height: 740))
         window.contentMinSize = NSSize(width: 1000, height: 640)
@@ -570,9 +575,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Avoid `.preferredContentSize`: on macOS 27.3 NSHostingView.updateAnimatedWindowSize
         // can recurse endlessly inside AppKit layout (SIGSEGV).
         host.sizingOptions = []
-        let window = NSWindow(contentViewController: host)
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 452, height: 280),
+            styleMask: [.titled, .closable],
+            backing: .buffered,
+            defer: true
+        )
+        window.contentViewController = host
         window.title = String(localized: "Send Files")
-        window.styleMask = [.titled, .closable]
         window.collectionBehavior = [.managed, .fullScreenNone]
         window.isReleasedWhenClosed = false
         fitWindow(window, host: host, width: 452, minHeight: 280)
@@ -802,21 +812,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if window.isMiniaturized {
             window.deminiaturize(nil)
         }
-        let promoted = NSApp.activationPolicy() != .regular
-        if promoted {
+        if NSApp.activationPolicy() != .regular {
             NSApp.setActivationPolicy(.regular)
+            // Wait one turn for WindowServer to finish promoting from .accessory to .regular so
+            // newly ordered windows open on the Desktop Space rather than over a full-screen app.
+            DispatchQueue.main.async {
+                NSApp.activate(ignoringOtherApps: true)
+                window.makeKeyAndOrderFront(nil)
+            }
+            return
         }
         // Cooperative NSApp.activate() is ignored after menu dismissal or async session setup,
         // leaving newly opened windows behind the previously active app.
         NSApp.activate(ignoringOtherApps: true)
         window.makeKeyAndOrderFront(nil)
-        if promoted {
-            DispatchQueue.main.async {
-                guard window.isVisible else { return }
-                NSApp.activate(ignoringOtherApps: true)
-                window.makeKeyAndOrderFront(nil)
-            }
-        }
     }
 
     /// The Dock icon and the main menu follow the app's windows — the main, sign-in and Settings

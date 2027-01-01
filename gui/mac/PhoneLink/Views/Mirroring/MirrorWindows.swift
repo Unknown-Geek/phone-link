@@ -179,7 +179,7 @@ final class MirrorWindowController: NSWindowController, NSWindowDelegate {
             contentRect: NSRect(x: 0, y: 0, width: 400, height: 800),
             styleMask: [.titled, .closable, .miniaturizable, .resizable],
             backing: .buffered,
-            defer: false
+            defer: true
         )
         let hosting = NSHostingController(rootView: AnyView(content.environment(context)))
         // The window sets its size and its smallest size; the content fits whatever it is given.
@@ -215,21 +215,22 @@ final class MirrorWindowController: NSWindowController, NSWindowDelegate {
         if window.isMiniaturized {
             window.deminiaturize(nil)
         }
-        let promoted = NSApp.activationPolicy() != .regular
-        if promoted {
+        if NSApp.activationPolicy() != .regular {
             NSApp.setActivationPolicy(.regular)
+            // Wait one turn for WindowServer to finish promoting from .accessory to .regular so
+            // newly ordered mirroring windows open on the Desktop Space rather than over full-screen.
+            DispatchQueue.main.async { [weak self, weak window] in
+                guard let self, let window, !self.closingFromEngine else { return }
+                NSApp.activate(ignoringOtherApps: true)
+                window.makeKeyAndOrderFront(nil)
+                self.chromeChanged()
+            }
+            return
         }
         // Cooperative NSApp.activate() is ignored after async mirroring setup completes,
         // leaving newly opened mirroring windows behind the active app.
         NSApp.activate(ignoringOtherApps: true)
         window.makeKeyAndOrderFront(nil)
-        if promoted {
-            DispatchQueue.main.async {
-                guard window.isVisible else { return }
-                NSApp.activate(ignoringOtherApps: true)
-                window.makeKeyAndOrderFront(nil)
-            }
-        }
         chromeChanged()
     }
 
