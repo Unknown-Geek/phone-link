@@ -1,4 +1,5 @@
 import CoreGraphics
+import Foundation
 import PhoneLinkEngine
 
 /// How a mirroring window lays out the phone's video, and where a point of the window falls on the
@@ -261,6 +262,15 @@ public struct MirrorInputSourceFollower: Sendable {
 public enum OpusPacket {
     /// Samples per channel at `sampleRate`; `nil` for an empty or malformed packet.
     public static func sampleCount(_ packet: [UInt8], sampleRate: Int) -> Int? {
+        packet.withUnsafeBufferPointer { sampleCount($0, sampleRate: sampleRate) }
+    }
+
+    /// Zero-copy overload reading directly from `Data`.
+    public static func sampleCount(_ packet: Data, sampleRate: Int) -> Int? {
+        packet.withUnsafeBytes { sampleCount($0.bindMemory(to: UInt8.self), sampleRate: sampleRate) }
+    }
+
+    private static func sampleCount(_ packet: UnsafeBufferPointer<UInt8>, sampleRate: Int) -> Int? {
         guard let toc = packet.first else { return nil }
         let config = Int(toc >> 3)
 

@@ -1,9 +1,11 @@
 import AVFoundation
 import CoreGraphics
+import CoreMedia
 import CoreVideo
 import Foundation
 import PhoneLinkEngine
 import Testing
+import VideoToolbox
 @testable import PhoneLinkKit
 
 struct MirrorDisplayTests {
@@ -186,6 +188,8 @@ struct OpusPacketTests {
         #expect(OpusPacket.sampleCount([12 << 3 | 3, 3], sampleRate: 48000) == 1440)
         // CELT 2.5 ms (config 16).
         #expect(OpusPacket.sampleCount([16 << 3], sampleRate: 48000) == 120)
+        // Zero-copy Data overload matches array overload.
+        #expect(OpusPacket.sampleCount(Data([12 << 3 | 3, 3]), sampleRate: 48000) == 1440)
     }
 
     @Test func malformedPacketsHaveNoLength() {
@@ -385,6 +389,61 @@ struct MirrorPresenterAdapterTests {
 
         let accepted = decoder.decodeAsync(unit) { picture in
             box.size = (CVPixelBufferGetWidth(picture), CVPixelBufferGetHeight(picture))
+            delivered.signal()
+        }
+        #expect(accepted)
+        #expect(delivered.wait(timeout: .now() + 2) == .success)
+        #expect(box.size?.0 == 1280)
+        #expect(box.size?.1 == 720)
+    }
+
+    @Test func asyncDecodeDecodesHevcKeyframe() throws {
+        var created: VTCompressionSession?
+        VTCompressionSessionCreate(
+            allocator: nil, width: 1280, height: 720, codecType: kCMVideoCodecType_HEVC,
+            encoderSpecification: nil, imageBufferAttributes: nil, compressedDataAllocator: nil,
+            outputCallback: nil, refcon: nil, compressionSessionOut: &created
+        )
+        let session = try #require(created)
+        final class Unit: @unchecked Sendable { var data = Data() }
+        let unit = Unit()
+        let startCode = Data([0, 0, 0, 1])
+
+        let status = VTCompressionSessionEncodeFrame(
+            session, imageBuffer: picture(height: 720), presentationTimeStamp: .zero, duration: .invalid,
+            frameProperties: [kVTEncodeFrameOptionKey_ForceKeyFrame: true] as CFDictionary, infoFlagsOut: nil
+        ) { status, _, sample in
+            guard status == noErr, let sample, let format = CMSampleBufferGetFormatDescription(sample) else { return }
+            var count = 0
+            CMVideoFormatDescriptionGetHEVCParameterSetAtIndex(format, parameterSetIndex: 0, parameterSetPointerOut: nil, parameterSetSizeOut: nil, parameterSetCountOut: &count, nalUnitHeaderLengthOut: nil)
+            for index in 0 ..< count {
+                var pointer: UnsafePointer<UInt8>?
+                var size = 0
+                CMVideoFormatDescriptionGetHEVCParameterSetAtIndex(format, parameterSetIndex: index, parameterSetPointerOut: &pointer, parameterSetSizeOut: &size, parameterSetCountOut: nil, nalUnitHeaderLengthOut: nil)
+                unit.data += startCode + Data(bytes: pointer!, count: size)
+            }
+            let block = CMSampleBufferGetDataBuffer(sample)!
+            var length = 0
+            var data: UnsafeMutablePointer<CChar>?
+            CMBlockBufferGetDataPointer(block, atOffset: 0, lengthAtOffsetOut: nil, totalLengthOut: &length, dataPointerOut: &data)
+            let bytes = Data(bytes: data!, count: length)
+            var offset = 0
+            while offset + 4 <= bytes.count {
+                let size = bytes[offset ..< offset + 4].reduce(0) { $0 << 8 | Int($1) }
+                unit.data += startCode + bytes[offset + 4 ..< offset + 4 + size]
+                offset += 4 + size
+            }
+        }
+        #expect(status == noErr)
+        VTCompressionSessionCompleteFrames(session, untilPresentationTimeStamp: .invalid)
+        VTCompressionSessionInvalidate(session)
+
+        let decoder = H264Decoder()
+        let delivered = DispatchSemaphore(value: 0)
+        final class Box: @unchecked Sendable { var size: (Int, Int)? }
+        let box = Box()
+        let accepted = decoder.decodeAsync(unit.data) { image in
+            box.size = (CVPixelBufferGetWidth(image), CVPixelBufferGetHeight(image))
             delivered.signal()
         }
         #expect(accepted)

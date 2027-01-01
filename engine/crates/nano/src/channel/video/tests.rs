@@ -159,6 +159,26 @@ fn past_the_timeout_the_gap_is_lost_with_a_refresh() {
     assert!(frames(&mut c).is_empty(), "a passed frame never shows");
 }
 
+#[test]
+fn defrag_timeout_fires_without_another_packet() {
+    let (mut c, first) = started();
+
+    c.on_packet_at(&data(first, 0x06, 1, 0, b"a"), 0);
+    assert_eq!(frames(&mut c), vec![first]);
+    assert_eq!(c.next_defrag_deadline_ms(), None);
+
+    c.on_packet_at(&data(first + 2, 0x04, 1, 0, b"c"), 10);
+    assert!(frames(&mut c).is_empty());
+    let deadline = c.next_defrag_deadline_ms().expect("waiting frame arms defrag timer");
+    assert_eq!(deadline, 10 + DEFRAG_FRAME_TIMEOUT_MS + 1);
+
+    c.on_defrag_timeout_at(deadline);
+    assert_eq!(frames(&mut c), vec![first + 2]);
+    assert_eq!(c.next_defrag_deadline_ms(), None);
+    let out = c.take_output();
+    assert_eq!(control_flags(&out), vec![0x122]);
+}
+
 /// A complete keyframe after a gap shows at once; the partial frames it passed are reported lost
 /// without a request (`0x02`).
 #[test]

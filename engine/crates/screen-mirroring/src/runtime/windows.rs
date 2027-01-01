@@ -17,6 +17,18 @@ use tokio::sync::mpsc;
 use tokio_util::sync::CancellationToken;
 use tracing::{debug, error, info, trace, warn};
 
+struct FrameJob {
+    frame_id: u32,
+    data: Vec<u8>,
+    keyframe: bool,
+}
+
+struct VideoWorker {
+    tx: mpsc::Sender<FrameJob>,
+    acks: mpsc::UnboundedReceiver<(u32, bool)>,
+    done: tokio::sync::oneshot::Receiver<()>,
+}
+
 impl Inner {
     pub(super) async fn window_channels(self: Arc<Self>, mut others: super::super::link::WorkflowChannels) {
         while let Some(c) = others.next().await {
@@ -141,38 +153,65 @@ impl Inner {
 
         let mut first = true;
         let mut frame_count: u64 = 0;
-        let mut presenter_failed = false;
+
+        let Some(mut worker) = self.spawn_video_worker(&id) else {
+            video.close();
+            self.presenter.reset_video(id.clone());
+            return;
+        };
 
         loop {
-            let event = tokio::select! {
-                e = video.next_event() => e,
-                _ = stop.cancelled() => break,
-            };
-            match event {
-                Some(VideoEvent::Ready { format, .. }) | Some(VideoEvent::FormatChanged(format)) => {
-                    info!(
-                        session = %id,
-                        width = format.width,
-                        height = format.height,
-                        fps = format.fps,
-                        codec = format.codec,
-                        "mirroring video format negotiated"
-                    );
-                    self.with_session(&id, |s| s.display.video_size((format.width, format.height)));
-                }
-                Some(VideoEvent::Frame(frame)) => {
-                    let shown = self.present_frame(&id, frame.data, frame.keyframe, &mut presenter_failed).await;
+            tokio::select! {
+                event = video.next_event() => match event {
+                    Some(VideoEvent::Ready { format, .. }) | Some(VideoEvent::FormatChanged(format)) => {
+                        info!(
+                            session = %id,
+                            width = format.width,
+                            height = format.height,
+                            fps = format.fps,
+                            codec = format.codec,
+                            "mirroring video format negotiated"
+                        );
+                        self.with_session(&id, |s| s.display.video_size((format.width, format.height)));
+                    }
+                    Some(VideoEvent::Frame(frame)) => {
+                        let job = FrameJob { frame_id: frame.frame_id, data: frame.data, keyframe: frame.keyframe };
+                        tokio::select! {
+                            sent = worker.tx.send(job) => {
+                                if sent.is_err() {
+                                    break;
+                                }
+                            }
+                            _ = stop.cancelled() => break,
+                        }
+                    }
+                    Some(VideoEvent::BitrateChanged(_)) => {}
+                    Some(VideoEvent::Closed) | None => break,
+                },
+                Some((frame_id, shown)) = worker.acks.recv() => {
                     if shown {
                         frame_count += 1;
-                        video.frame_presented(frame.frame_id, phonelink_nano::channel::video::presented_time_us());
+                        video.frame_presented(frame_id, phonelink_nano::channel::video::presented_time_us());
                         if first {
                             first = false;
                             self.session_command(&id, SessionCommand::PeerConnectionVideoReady, None);
                         }
                     }
                 }
-                Some(VideoEvent::BitrateChanged(_)) => {}
-                Some(VideoEvent::Closed) | None => break,
+                _ = stop.cancelled() => break,
+            }
+        }
+
+        drop(worker.tx);
+        let _ = worker.done.await;
+        while let Ok((frame_id, shown)) = worker.acks.try_recv() {
+            if shown {
+                frame_count += 1;
+                video.frame_presented(frame_id, phonelink_nano::channel::video::presented_time_us());
+                if first {
+                    first = false;
+                    self.session_command(&id, SessionCommand::PeerConnectionVideoReady, None);
+                }
             }
         }
 
@@ -180,6 +219,49 @@ impl Inner {
         video.close();
         self.presenter.reset_video(id.clone());
         info!(session = %id, frame_count, "window video ended");
+    }
+
+    /// Starts one dedicated OS thread per stream so `VideoToolbox` submission and synchronous
+    /// software decoders stay off Tokio's workers without per-frame `spawn_blocking` churn or
+    /// stalling `Runtime::drop` on a parked blocking-pool thread.
+    fn spawn_video_worker(&self, id: &str) -> Option<VideoWorker> {
+        let (frame_tx, mut frame_rx) = mpsc::channel::<FrameJob>(2);
+        let (ack_tx, ack_rx) = mpsc::unbounded_channel::<(u32, bool)>();
+        let (done_tx, done_rx) = tokio::sync::oneshot::channel::<()>();
+        let worker_presenter = self.presenter.clone();
+        let worker_id = id.to_string();
+        let spawned = std::thread::Builder::new().name("mirror-video".into()).spawn(move || {
+            let mut failed = false;
+            while let Some(job) = frame_rx.blocking_recv() {
+                let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                    worker_presenter.video_frame(worker_id.clone(), job.data, job.keyframe)
+                }));
+                let shown = match outcome {
+                    Ok(shown) => shown,
+                    Err(_) => {
+                        if !failed {
+                            failed = true;
+                            warn!(
+                                session = %worker_id,
+                                "video frame not presented; later failures of this stream are not logged"
+                            );
+                        }
+                        false
+                    }
+                };
+                if ack_tx.send((job.frame_id, shown)).is_err() {
+                    break;
+                }
+            }
+            let _ = done_tx.send(());
+        });
+        match spawned {
+            Ok(_) => Some(VideoWorker { tx: frame_tx, acks: ack_rx, done: done_rx }),
+            Err(e) => {
+                warn!(session = %id, error = %e, "video presenter thread not started");
+                None
+            }
+        }
     }
 
     /// Waits, within the configured time, for window `id` to be ready to present (`ready` notifies a
@@ -196,23 +278,6 @@ impl Inner {
         };
 
         tokio::time::timeout(self.config.window_wait, wait).await.is_ok()
-    }
-
-    /// Presents one frame of window `id`'s video: `true` when it was shown. A presenter that panicked
-    /// is logged once per stream (`failed` remembers it), since every later frame fails alike.
-    async fn present_frame(&self, id: &str, data: Vec<u8>, keyframe: bool, failed: &mut bool) -> bool {
-        let presenter = self.presenter.clone();
-        let sid = id.to_string();
-        match tokio::task::spawn_blocking(move || presenter.video_frame(sid, data, keyframe)).await {
-            Ok(shown) => shown,
-            Err(e) => {
-                if !*failed {
-                    *failed = true;
-                    warn!(session = %id, error = %e, "video frame not presented; later failures of this stream are not logged");
-                }
-                false
-            }
-        }
     }
 
     pub(super) fn with_session(&self, id: &str, f: impl FnOnce(&mut Session)) {
