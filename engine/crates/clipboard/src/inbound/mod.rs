@@ -21,7 +21,6 @@ use tracing::{debug, info, warn};
 
 use super::image::pasteboard_image;
 use super::pasteboard::{ClipKind, ClipboardPasteboardData, representation, uti};
-use super::store::history::HistoryCapture;
 use super::wire::{self, RESOURCE_PATH};
 use super::{Clipboard, ClipboardEvent, blocking, html};
 use phonelink_core::edge::EdgeError;
@@ -142,10 +141,9 @@ impl Clipboard {
         let me = self.clone();
         let written = blocking("pasteboard write", move || me.write_item(item)).await;
         match written {
-            Some(Ok(Some((kind, capture)))) => {
+            Some(Ok(Some(kind))) => {
                 info!(%phone, ?kind, "phone clipboard written to the pasteboard");
                 self.emit(ClipboardEvent::Received { phone: phone.clone(), kind });
-                self.record_phone_history(phone, capture);
             }
             Some(Ok(None)) | None => {}
             Some(Err(e)) => warn!(%phone, error = %e, "phone clip not written to the pasteboard"),
@@ -156,8 +154,8 @@ impl Clipboard {
     /// empty `text` / `image_bytes`, another type) — an empty clip never clears the pasteboard.
     /// Records the change count of the write for echo suppression, also of a write the pasteboard
     /// stopped part-way (it changed the pasteboard all the same). Blocking.
-    fn write_item(&self, item: ClipboardItem) -> Result<Option<(ClipKind, HistoryCapture)>, ClipWriteError> {
-        let Some(write) = self.item_representations(item)? else {
+    fn write_item(&self, item: ClipboardItem) -> Result<Option<ClipKind>, ClipWriteError> {
+        let Some((kind, representations)) = self.item_representations(item)? else {
             return Ok(None);
         };
         if self.is_stopped() {
@@ -165,12 +163,12 @@ impl Clipboard {
         }
 
         let mut watch = self.watch.lock_or_panic();
-        let written = self.pasteboard.write(write.representations).map_err(ClipWriteError::Pasteboard)?;
+        let written = self.pasteboard.write(representations).map_err(ClipWriteError::Pasteboard)?;
         watch.own_write = Some(written.change_count);
         if let Some(failure) = written.failure {
             return Err(ClipWriteError::StoppedPartWay(failure));
         }
-        Ok(Some((write.kind, write.capture)))
+        Ok(Some(kind))
     }
 
     /// The kind and pasteboard representations of one item by its `item_type`; `Ok(None)` when the
@@ -196,12 +194,7 @@ impl Clipboard {
 
         // Decoded first: an image that does not decode writes nothing. No limit, no resize.
         let (png, tiff) = pasteboard_image(&*self.codec, &bytes).map_err(ClipWriteError::Image)?;
-        let capture = HistoryCapture::from_image(png.clone());
-        Ok(Some(ItemWrite {
-            kind: ClipKind::Image,
-            representations: vec![representation(uti::PNG, png), representation(uti::TIFF, tiff)],
-            capture,
-        }))
+        Ok(Some((ClipKind::Image, vec![representation(uti::PNG, png), representation(uti::TIFF, tiff)])))
     }
 }
 
@@ -217,12 +210,8 @@ enum ClipWriteError {
     Image(#[source] EdgeError),
 }
 
-/// What one item writes: its kind, its pasteboard representations and its history capture.
-struct ItemWrite {
-    kind: ClipKind,
-    representations: Vec<ClipboardPasteboardData>,
-    capture: HistoryCapture,
-}
+/// What one item writes: its kind and its pasteboard representations.
+type ItemWrite = (ClipKind, Vec<ClipboardPasteboardData>);
 
 /// A `TEXT_PLAIN` item's write.
 fn plain_text_write(text: Option<String>) -> Option<ItemWrite> {
@@ -230,12 +219,7 @@ fn plain_text_write(text: Option<String>) -> Option<ItemWrite> {
         warn!("TEXT_PLAIN item without text; nothing written");
         return None;
     };
-    let capture = HistoryCapture::from_text(text.clone());
-    Some(ItemWrite {
-        kind: ClipKind::Text,
-        representations: vec![representation(uti::PLAIN_TEXT, text.into_bytes())],
-        capture,
-    })
+    Some((ClipKind::Text, vec![representation(uti::PLAIN_TEXT, text.into_bytes())]))
 }
 
 /// A `TEXT_HTML` item's write: the markup, and its plain text when that is not empty.
@@ -246,12 +230,11 @@ fn html_write(text: Option<String>) -> Option<ItemWrite> {
     };
 
     let plain = html::plain_text(&markup);
-    let mut representations = vec![representation(uti::HTML, markup.clone().into_bytes())];
+    let mut representations = vec![representation(uti::HTML, markup.into_bytes())];
     if !plain.is_empty() {
-        representations.push(representation(uti::PLAIN_TEXT, plain.clone().into_bytes()));
+        representations.push(representation(uti::PLAIN_TEXT, plain.into_bytes()));
     }
-    let capture = HistoryCapture::from_html(markup, (!plain.is_empty()).then_some(plain));
-    Some(ItemWrite { kind: ClipKind::Html, representations, capture })
+    Some((ClipKind::Html, representations))
 }
 
 /// Steps 3–4 of an announcement: its message, when it parses and announces `CLIPBOARD_CHANGE`.

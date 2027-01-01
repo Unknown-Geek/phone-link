@@ -33,7 +33,6 @@
 uniffi::setup_scaffolding!();
 
 pub mod code;
-pub mod history;
 pub mod html;
 pub mod image;
 pub mod inbound;
@@ -99,8 +98,6 @@ pub enum ClipboardEvent {
     Received { phone: DcgClient, kind: ClipKind },
     /// The PC announced its clipboard to the connected phones.
     Announced { kind: ClipKind },
-    /// The clipboard history or its settings changed.
-    HistoryUpdated,
 }
 
 /// What the settings UI shows for one Android phone.

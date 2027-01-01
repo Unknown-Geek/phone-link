@@ -14,7 +14,6 @@ use std::time::{Duration, UNIX_EPOCH};
 
 use auth_world::harness::eventually;
 use phonelink_engine::api::FeatureApiError;
-use phonelink_engine::api::clipboard::ClipboardHistoryFilter;
 use phonelink_engine::api::engine::Engine;
 use phonelink_engine::api::events::EngineEvent;
 use phonelink_engine::api::messaging::MessagePartRef;
@@ -312,34 +311,6 @@ async fn the_other_feature_objects_answer_once_started() {
     assert!(!calls.pc_consent, "call history is off on a new computer");
     assert!(calling.history().expect("call history").is_empty(), "history behind the prompt");
     assert_eq!(calling.refresh_if_empty().await.expect("refresh"), None, "refreshed without the consent");
-}
-
-#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-async fn clipboard_history_object_reads_settings_and_reports_unknown_items() {
-    let w = World::new(None).await;
-    let engine = Engine::with_config(w.config(), w.h.edges(), World::feature_edges(), w.h.events.clone());
-    let clipboard = engine.clone().clipboard();
-    assert_eq!(clipboard.history_settings().unwrap_err(), FeatureApiError::NotStarted);
-    assert_eq!(
-        clipboard.list_history(ClipboardHistoryFilter::All, String::new(), 50, 0).unwrap_err(),
-        FeatureApiError::NotStarted
-    );
-
-    engine.start().await.expect("start");
-    let settings = clipboard.history_settings().unwrap();
-    assert_eq!((settings.enabled, settings.exclude_otp_codes, settings.unpinned_limit), (true, true, 100));
-
-    let lowered = clipboard.set_history_settings(false, false, 5).unwrap();
-    assert_eq!((lowered.enabled, lowered.exclude_otp_codes, lowered.unpinned_limit), (false, false, 20));
-    let raised = clipboard.set_history_settings(true, true, 250).unwrap();
-    assert_eq!((raised.enabled, raised.exclude_otp_codes, raised.unpinned_limit), (true, true, 250));
-
-    assert!(clipboard.list_history(ClipboardHistoryFilter::All, String::new(), 50, 0).unwrap().is_empty());
-    let unknown = || FeatureApiError::UnknownItem { what: "clipboard history item".into() };
-    assert_eq!(clipboard.toggle_pin(7).unwrap_err(), unknown());
-    assert_eq!(clipboard.delete_history_item(7).unwrap_err(), unknown());
-    assert_eq!(clipboard.restore_history_item(7).unwrap_err(), unknown());
-    assert_eq!(clipboard.clear_unpinned_history().unwrap(), 0);
 }
 
 /// With the served version check, a phone whose Link to Windows reports a YPP version below the

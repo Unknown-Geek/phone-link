@@ -19,11 +19,7 @@ use tokio::time::{Instant, MissedTickBehavior};
 use tracing::{debug, info, warn};
 
 use super::image::announcement_png;
-use super::pasteboard::{
-    ClipKind, ClipboardPasteboard, PasteboardSourceApp, ReadError, classify, file_path_from_url, has_files,
-    has_private_marker, read_html, read_image, read_plain_text, uti,
-};
-use super::store::history::{HistoryCapture, file_paths_json};
+use super::pasteboard::{ClipKind, ClipboardPasteboard, ReadError, classify, read_image, read_plain_text};
 use super::{Clipboard, ClipboardEvent, blocking, wire};
 use phonelink_core::sync::MutexExt;
 use phonelink_core::types::new_guid_lower;
@@ -66,39 +62,22 @@ impl Clipboard {
         }
     }
 
-    /// Announces the pasteboard, when the debounce fires; also captures local history.
+    /// Announces the pasteboard, when the debounce fires.
     async fn announce(self: Arc<Self>) {
-        self.announce_with(true).await;
-    }
-
-    /// Announces a restored history item when the gates are open, without recording it as a new local
-    /// clip.
-    pub(crate) async fn announce_restored(self: Arc<Self>) {
-        self.announce_with(false).await;
-    }
-
-    async fn announce_with(self: Arc<Self>, capture_history: bool) {
         let guard = self.announcing.lock().await;
         if self.is_stopped() {
             return;
         }
-        let gates_open = self.announcement_gates_open();
-        let history_enabled = capture_history && self.history_enabled();
-        if !gates_open && !history_enabled {
+        if !self.announcement_gates_open() {
             return;
         }
 
-        // 2–3. Classify and hash (and capture local history when enabled).
+        // 2–3. Classify and hash.
         let me = self.clone();
-        let Some(announcement) =
-            blocking("pasteboard read", move || me.read_and_capture(gates_open, history_enabled)).await
-        else {
+        let Some(Some((kind, hash))) = blocking("pasteboard read", move || me.read_for_announcement()).await else {
             return;
         };
 
-        let Some((kind, hash)) = announcement else {
-            return;
-        };
         if self.is_stopped() {
             debug!(?kind, "feature stopped while the pasteboard was read; no announcement");
             return;
@@ -109,24 +88,6 @@ impl Clipboard {
 
         drop(guard);
         self.publish_announcement(kind).await;
-    }
-
-    fn history_enabled(&self) -> bool {
-        match self.store.history_settings() {
-            Ok(settings) => settings.enabled,
-            Err(e) => {
-                warn!(error = %e, "history settings unreadable; no history captured");
-                false
-            }
-        }
-    }
-
-    fn read_and_capture(&self, gates_open: bool, history_enabled: bool) -> Option<(ClipKind, String)> {
-        let read = self.read_pasteboard(gates_open, history_enabled);
-        if let Some(capture) = read.history {
-            self.store_local_history(capture, read.source_app);
-        }
-        read.announcement
     }
 
     /// Step 1: account enrolled, global switch on, some phone supported (the platform layer is up:
@@ -209,184 +170,65 @@ impl Clipboard {
         });
     }
 
-    /// Reads the pasteboard once for the announcement and (when enabled) local history. Blocking.
-    fn read_pasteboard(&self, gates_open: bool, history_enabled: bool) -> PasteboardRead {
+    /// Steps 2–3: the kind and the content hash, `None` when nothing is recognized or the read
+    /// fails. Blocking.
+    fn read_for_announcement(&self) -> Option<(ClipKind, String)> {
         let types = match self.pasteboard.types() {
             Ok(types) => types,
             Err(e) => {
                 warn!(error = %e, "pasteboard types unreadable; no announcement");
-                return PasteboardRead::empty();
+                return None;
             }
         };
 
-        let kind = classify(&types);
-        if gates_open && kind.is_none() {
+        let Some(kind) = classify(&types) else {
             debug!(raw_types = ?types, "nothing recognized on the pasteboard; no announcement");
-        }
-
-        let (announcement, history) = if has_private_marker(&types) {
-            (None, None)
-        } else if has_files(&types) {
-            let history = if history_enabled { self.capture_files() } else { None };
-            (None, history)
-        } else {
-            match kind {
-                Some(ClipKind::Text) => self.read_text_clip(gates_open, history_enabled),
-                Some(ClipKind::Html) => self.read_html_clip(gates_open, history_enabled),
-                Some(ClipKind::Image) => self.read_image_clip(gates_open, history_enabled),
-                None => (None, None),
-            }
+            return None;
         };
 
-        let source_app = if history.is_some() { self.pasteboard.source_app() } else { None };
-        PasteboardRead { announcement, history, source_app }
+        let bytes = match kind {
+            // HTML is announced by the hash of its plain-text representation; the HTML is not read.
+            ClipKind::Text | ClipKind::Html => self.announcement_text(kind)?,
+            ClipKind::Image => self.announcement_image()?,
+        };
+
+        Some((kind, content_hash(&bytes)))
     }
 
-    fn read_text_clip(
-        &self,
-        gates_open: bool,
-        history_enabled: bool,
-    ) -> (Option<(ClipKind, String)>, Option<HistoryCapture>) {
+    /// The plain text a `kind` clip is announced by, `None` (logged) when it cannot be read or is
+    /// over the read limit. Blocking.
+    fn announcement_text(&self, kind: ClipKind) -> Option<Vec<u8>> {
         match read_plain_text(&*self.pasteboard, self.config.text_read_limit) {
-            Ok(text) => {
-                let announcement =
-                    if gates_open { Some((ClipKind::Text, content_hash(text.as_bytes()))) } else { None };
-                let history = if history_enabled { Some(HistoryCapture::from_text(text)) } else { None };
-                (announcement, history)
+            Ok(text) => Some(text.into_bytes()),
+            Err(e @ ReadError::TooLong { .. }) => {
+                info!(?kind, error = %e, "copied text over the read limit; no announcement");
+                None
             }
             Err(e) => {
-                self.log_text_read_error(ClipKind::Text, &e, gates_open, history_enabled);
-                (None, None)
+                warn!(?kind, error = %e, "copied text not read; no announcement");
+                None
             }
         }
     }
 
-    fn log_text_read_error(&self, kind: ClipKind, e: &ReadError, gates_open: bool, history_enabled: bool) {
-        if gates_open {
-            match e {
-                ReadError::TooLong { .. } => {
-                    info!(?kind, error = %e, "copied text over the read limit; no announcement");
-                }
-                _ => {
-                    warn!(?kind, error = %e, "copied text not read; no announcement");
-                }
-            }
-        } else if history_enabled {
-            match e {
-                ReadError::TooLong { .. } => {
-                    info!(?kind, error = %e, "copied text over the read limit; not recorded in history");
-                }
-                _ => {
-                    warn!(?kind, error = %e, "copied text not read; not recorded in history");
-                }
-            }
-        }
-    }
-
-    fn read_html_clip(
-        &self,
-        gates_open: bool,
-        history_enabled: bool,
-    ) -> (Option<(ClipKind, String)>, Option<HistoryCapture>) {
-        let mut announcement = None;
-        let mut plain = None;
-        if gates_open {
-            // HTML is announced by the hash of its plain-text representation.
-            match read_plain_text(&*self.pasteboard, self.config.text_read_limit) {
-                Ok(text) => {
-                    announcement = Some((ClipKind::Html, content_hash(text.as_bytes())));
-                    plain = Some(text);
-                }
-                Err(e) => self.log_text_read_error(ClipKind::Html, &e, true, false),
-            }
-        }
-
-        let history = if history_enabled {
-            match read_html(&*self.pasteboard, self.config.text_read_limit) {
-                Ok(markup) => {
-                    let preview = if gates_open {
-                        plain
-                    } else {
-                        read_plain_text(&*self.pasteboard, self.config.text_read_limit).ok().filter(|p| !p.is_empty())
-                    };
-                    Some(HistoryCapture::from_html(markup, preview))
-                }
-                Err(e) => {
-                    warn!(error = %e, "copied HTML not read; not recorded in history");
-                    None
-                }
-            }
-        } else {
-            None
-        };
-        (announcement, history)
-    }
-
-    fn read_image_clip(
-        &self,
-        gates_open: bool,
-        history_enabled: bool,
-    ) -> (Option<(ClipKind, String)>, Option<HistoryCapture>) {
+    /// The PNG an image on the pasteboard is announced by, `None` (logged) when it cannot be read or
+    /// decoded. Blocking.
+    fn announcement_image(&self) -> Option<Vec<u8>> {
         let image = match read_image(&*self.pasteboard) {
             Ok(image) => image,
             Err(e) => {
-                if gates_open {
-                    warn!(error = %e, "copied image not read; no announcement");
-                } else if history_enabled {
-                    warn!(error = %e, "copied image not read; not recorded in history");
-                }
-                return (None, None);
+                warn!(error = %e, "copied image not read; no announcement");
+                return None;
             }
         };
 
         match announcement_png(&*self.codec, &image) {
-            Ok(png) => {
-                let announcement = if gates_open { Some((ClipKind::Image, content_hash(&png))) } else { None };
-                let history =
-                    if history_enabled && !png.is_empty() { Some(HistoryCapture::from_image(png)) } else { None };
-                (announcement, history)
-            }
+            Ok(png) => Some(png),
             Err(e) => {
-                if gates_open {
-                    warn!(error = %e, "copied image does not decode; no announcement");
-                } else if history_enabled {
-                    warn!(error = %e, "copied image does not decode; not recorded in history");
-                }
-                (None, None)
+                warn!(error = %e, "copied image does not decode; no announcement");
+                None
             }
         }
-    }
-
-    fn capture_files(&self) -> Option<HistoryCapture> {
-        let data = match self.pasteboard.data(uti::FILE_URL.to_owned()) {
-            Ok(Some(data)) => data,
-            Ok(None) => {
-                debug!("copied file URL absent; not recorded in history");
-                return None;
-            }
-            Err(e) => {
-                warn!(error = %e, "copied file URL unreadable; not recorded in history");
-                return None;
-            }
-        };
-        let Some(path) = file_path_from_url(&data) else {
-            debug!("copied file URL unreadable; not recorded in history");
-            return None;
-        };
-        Some(HistoryCapture::from_files(file_paths_json(&[path])))
-    }
-}
-
-/// What one pasteboard read produced for the announcement and the history.
-struct PasteboardRead {
-    announcement: Option<(ClipKind, String)>,
-    history: Option<HistoryCapture>,
-    source_app: Option<PasteboardSourceApp>,
-}
-
-impl PasteboardRead {
-    fn empty() -> Self {
-        Self { announcement: None, history: None, source_app: None }
     }
 }
 

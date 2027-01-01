@@ -4,26 +4,11 @@ CREATE TABLE phone_switch (
         phone TEXT NOT NULL PRIMARY KEY,
         enabled INTEGER NOT NULL
     );
-== global clipboard: 2 migrations
+== global clipboard: 1 migrations
 -- 0
 CREATE TABLE setting (
         name TEXT NOT NULL PRIMARY KEY,
         value INTEGER NOT NULL
-    );
--- 1
-CREATE TABLE clip_history (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        created_at_ms INTEGER NOT NULL,
-        origin TEXT NOT NULL,
-        phone_id TEXT,
-        kind TEXT NOT NULL,
-        content_hash TEXT NOT NULL,
-        text_content TEXT,
-        html_content TEXT,
-        blob_path TEXT,
-        source_app_bundle_id TEXT,
-        source_app_name TEXT,
-        is_pinned INTEGER NOT NULL DEFAULT 0
     );
 == phone clipboard: 1 migrations
 -- 0
