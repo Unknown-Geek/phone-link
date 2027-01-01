@@ -188,7 +188,6 @@ final class MirrorWindowController: NSWindowController, NSWindowDelegate {
         window.isReleasedWhenClosed = false
         window.tabbingMode = .disallowed
         window.collectionBehavior.insert(.fullScreenPrimary)
-        window.collectionBehavior.insert(.moveToActiveSpace)
 
         super.init(window: window)
         window.delegate = self
@@ -220,13 +219,13 @@ final class MirrorWindowController: NSWindowController, NSWindowDelegate {
         if promoted {
             NSApp.setActivationPolicy(.regular)
         }
-        window.makeKeyAndOrderFront(nil)
         NSApp.activate()
+        window.makeKeyAndOrderFront(nil)
         if promoted {
             DispatchQueue.main.async {
                 guard window.isVisible else { return }
-                window.makeKeyAndOrderFront(nil)
                 NSApp.activate()
+                window.makeKeyAndOrderFront(nil)
             }
         }
         chromeChanged()

@@ -208,7 +208,10 @@ final class StatusBarController: NSObject {
             }
             if files.canSend {
                 menu.addItem(actionItem(String(localized: "Send Files to Phone…"), symbol: "arrow.up.doc") { [weak app] in
-                    app?.navigator.showSendFiles()
+                    // Run after NSMenu finishes dismissing so activation and front ordering aren't overridden.
+                    DispatchQueue.main.async {
+                        app?.navigator.showSendFiles()
+                    }
                 })
             }
             if mirroring.isOffered {

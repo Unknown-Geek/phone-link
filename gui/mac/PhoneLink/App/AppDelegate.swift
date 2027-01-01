@@ -565,11 +565,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func makeSendFilesWindow() -> NSWindow {
-        let window = NSWindow(contentViewController: NSHostingController(rootView: environments(SendFilesView())))
+        let host = NSHostingController(rootView: environments(SendFilesView()))
+        host.sizingOptions = [.preferredContentSize]
+        let window = NSWindow(contentViewController: host)
         window.title = String(localized: "Send Files")
         window.styleMask = [.titled, .closable]
-        window.collectionBehavior.insert(.moveToActiveSpace)
         window.isReleasedWhenClosed = false
+        window.contentView?.layoutSubtreeIfNeeded()
         window.center()
         return window
     }
@@ -783,13 +785,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if promoted {
             NSApp.setActivationPolicy(.regular)
         }
-        window.makeKeyAndOrderFront(nil)
         NSApp.activate()
+        window.makeKeyAndOrderFront(nil)
         if promoted {
             DispatchQueue.main.async {
                 guard window.isVisible else { return }
-                window.makeKeyAndOrderFront(nil)
                 NSApp.activate()
+                window.makeKeyAndOrderFront(nil)
             }
         }
     }
