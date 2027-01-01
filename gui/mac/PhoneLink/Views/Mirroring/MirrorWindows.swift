@@ -100,12 +100,9 @@ final class MirrorWindows {
 /// One mirroring window, sized and placed by `MirrorWindowSizing` and the frames its app's windows kept
 /// (`MirrorWindowFrames`).
 ///
-/// It opens in the frame its app's window last had in the app's last layout, as kept, when that
-/// overlaps a screen; else as a new window. Either way it then steps away from another mirroring window
-/// at its place, and reshapes for the video's aspect once that is known. When the screens change it
-/// takes a new window's place on its screen again. Its frame is kept for the layout it shows when it
-/// closes, when the user ends moving or resizing it, when the user switches its layout, and when the
-/// app quits.
+/// Every window opens right-aligned and filled vertically in `MirrorWindowSizing.defaultFrame`,
+/// reshapes for the video's aspect once that is known (staying right-aligned and filled vertically
+/// until the user moves or resizes it), and takes a new window's place again when the screens change.
 @MainActor
 final class MirrorWindowController: NSWindowController, NSWindowDelegate {
     let sessionId: String
@@ -191,6 +188,7 @@ final class MirrorWindowController: NSWindowController, NSWindowDelegate {
         window.isReleasedWhenClosed = false
         window.tabbingMode = .disallowed
         window.collectionBehavior.insert(.fullScreenPrimary)
+        window.collectionBehavior.insert(.moveToActiveSpace)
 
         super.init(window: window)
         window.delegate = self
@@ -214,9 +212,24 @@ final class MirrorWindowController: NSWindowController, NSWindowDelegate {
     }
 
     func show() {
-        NSApp.setActivationPolicy(.regular)
-        window?.makeKeyAndOrderFront(nil)
+        guard let window else { return }
+        if window.isMiniaturized {
+            window.deminiaturize(nil)
+        }
+        let promoted = NSApp.activationPolicy() != .regular
+        if promoted {
+            NSApp.setActivationPolicy(.regular)
+        }
+        window.orderFrontRegardless()
+        window.makeKeyAndOrderFront(nil)
         NSApp.activate()
+        if promoted {
+            DispatchQueue.main.async {
+                window.orderFrontRegardless()
+                window.makeKeyAndOrderFront(nil)
+                NSApp.activate()
+            }
+        }
         chromeChanged()
     }
 
@@ -228,9 +241,9 @@ final class MirrorWindowController: NSWindowController, NSWindowDelegate {
 
     // MARK: - Opening
 
-    /// The opening frame: the kept one when it overlaps a screen, reshaped for the video when its
-    /// aspect is known; else a new window's for the video's aspect, the phone's resolution's, or a
-    /// phone's usual one. Then away from another mirroring window at its place.
+    /// The opening frame: always right-aligned and filled vertically for the video's aspect, the
+    /// phone's resolution's, or a phone's usual one, so the user starts from the same layout before
+    /// resizing or moving it.
     private func place(_ window: NSWindow) {
         let session = model.session(sessionId)
         let display = session.map(MirrorDisplay.init) ?? MirrorDisplay()
@@ -238,23 +251,11 @@ final class MirrorWindowController: NSWindowController, NSWindowDelegate {
         layout = session?.screenLayout
         lastLayout = session?.lastScreenLayout
 
-        // The layout the window shows when the phone already said it, else the app's last one.
-        let openingLayout = layout ?? lastLayout ?? MirrorWindowFrames.defaultLayout
-        let screens = NSScreen.screens.map(\.frame)
-        if let package,
-           let saved = frames.openingFrame(package: package, lastLayout: openingLayout),
-           let restored = MirrorWindowSizing.restoredFrame(saved, screens: screens) {
-            setFrame(cascaded(restored))
-            if let video = display.rotatedVideoSize {
-                reshape(window, toVideo: video)
-            }
-        } else {
-            let opening = display.openingSize.map { $0.width / $0.height } ?? MirrorWindowSizing.defaultAspect
-            let visible = (NSScreen.main ?? NSScreen.screens.first)?.visibleFrame ?? window.frame
-            let frame = MirrorWindowSizing.defaultFrame(aspect: opening, visible: visible, nonClient: nonClient(of: window))
-            setFrame(cascaded(frame))
-            placedAsNew = (window.frame, opening, visible)
-        }
+        let opening = display.openingSize.map { $0.width / $0.height } ?? MirrorWindowSizing.defaultAspect
+        let visible = (NSScreen.main ?? NSScreen.screens.first)?.visibleFrame ?? window.frame
+        let frame = MirrorWindowSizing.defaultFrame(aspect: opening, visible: visible, nonClient: nonClient(of: window))
+        setFrame(cascaded(frame))
+        placedAsNew = (window.frame, opening, visible)
 
         aspect = MirrorWindowSizing.contentAspect(window.frame, nonClient: nonClient(of: window)) ?? aspect
         lastSize = window.frame.size
@@ -319,6 +320,16 @@ final class MirrorWindowController: NSWindowController, NSWindowDelegate {
         let current = fullScreen ? (outOfFullScreen ?? window.frame) : window.frame
         let shown = aspect
         aspect = pixels.width / pixels.height
+
+        if !fullScreen, let placed = placedAsNew, placed.frame == window.frame {
+            let visible = visibleArea(of: window)
+            let frame = MirrorWindowSizing.defaultFrame(aspect: aspect, visible: visible, nonClient: nonClient(of: window))
+            constrain(window)
+            setFrame(cascaded(frame))
+            placedAsNew = (window.frame, aspect, visible)
+            applyNavigationBar()
+            return
+        }
 
         let scale = window.backingScaleFactor
         let target = MirrorWindowSizing.reshaped(
@@ -439,6 +450,13 @@ final class MirrorWindowController: NSWindowController, NSWindowDelegate {
         constrain(window)
         guard after != before, !window.styleMask.contains(.fullScreen) else { return }
 
+        if let placed = placedAsNew, placed.frame == window.frame {
+            let frame = MirrorWindowSizing.defaultFrame(aspect: aspect, visible: placed.visible, nonClient: nonClient(of: window))
+            setFrame(cascaded(frame))
+            placedAsNew = (window.frame, aspect, placed.visible)
+            return
+        }
+
         setFrame(MirrorWindowSizing.heightChanged(
             window.frame,
             by: after - before,
@@ -548,6 +566,7 @@ final class MirrorWindowController: NSWindowController, NSWindowDelegate {
     func windowDidEndLiveResize(_ notification: Notification) {
         resizeStart = nil
         resizeEdge = nil
+        placedAsNew = nil
         context.liveResizing = false
         if reshapePending {
             reshapeForVideo()
@@ -576,6 +595,7 @@ final class MirrorWindowController: NSWindowController, NSWindowDelegate {
         }
 
         guard userMoving else { return }
+        placedAsNew = nil
         saveFrame()
         if NSEvent.pressedMouseButtons == 0 {
             userMoving = false

@@ -643,6 +643,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let window = NSWindow(contentViewController: NSHostingController(rootView: environments(SendFilesView())))
         window.title = String(localized: "Send Files")
         window.styleMask = [.titled, .closable]
+        window.collectionBehavior.insert(.moveToActiveSpace)
         window.isReleasedWhenClosed = false
         window.center()
         return window
@@ -952,9 +953,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if window.isMiniaturized {
             window.deminiaturize(nil)
         }
-        NSApp.setActivationPolicy(.regular)
+        let promoted = NSApp.activationPolicy() != .regular
+        if promoted {
+            NSApp.setActivationPolicy(.regular)
+        }
+        window.orderFrontRegardless()
         window.makeKeyAndOrderFront(nil)
         NSApp.activate()
+        if promoted {
+            DispatchQueue.main.async {
+                window.orderFrontRegardless()
+                window.makeKeyAndOrderFront(nil)
+                NSApp.activate()
+            }
+        }
     }
 
     /// The Dock icon and the main menu follow the app's windows — the main, sign-in and Settings

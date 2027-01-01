@@ -12,13 +12,13 @@ struct MirrorWindowSizingTests {
     /// A title bar and toolbar of 52 points.
     let nonClient = CGSize(width: 0, height: 52)
 
-    /// The whole window, title bar included, fits 75 % of the visible area each way, centred.
-    @Test func aNewWindowFitsThreeQuartersOfTheScreenTitleBarIncluded() {
+    /// A new window fills the visible area vertically with the aspect (clamped to width), right-aligned.
+    @Test func aNewWindowFillsVerticallyRightAligned() {
         let portrait = MirrorWindowSizing.defaultFrame(aspect: 0.45, visible: visible, nonClient: nonClient)
-        #expect(portrait == CGRect(x: 643, y: 125, width: 314, height: 750), "750 high in all, 698 of video")
+        #expect(portrait == CGRect(x: 1173, y: 0, width: 427, height: 1000), "1000 high in all, 948 of video, flush right")
 
         let wide = MirrorWindowSizing.defaultFrame(aspect: 16.0 / 9.0, visible: visible, nonClient: nonClient)
-        #expect(wide == CGRect(x: 200, y: 137, width: 1200, height: 727), "1200 wide, 675 of video")
+        #expect(wide == CGRect(x: 0, y: 24, width: 1600, height: 952), "1600 wide, 900 of video, vertically centred")
     }
 
     /// After a screen change: a new window's frame, without the cascade, within the smallest window.
@@ -28,11 +28,11 @@ struct MirrorWindowSizingTests {
                 == MirrorWindowSizing.defaultFrame(aspect: 0.45, visible: visible, nonClient: nonClient)
         )
 
-        // 75 % of 300 points (225) is narrower than the smallest portrait window: 270 wide, 540 of video.
+        // Filling 300 points wide at 0.5 aspect fits within minimum (270×592) and maximum (300×652).
         let small = CGRect(x: 0, y: 0, width: 300, height: 800)
         #expect(
             MirrorWindowSizing.defaultPlacement(aspect: 0.5, visible: small, nonClient: nonClient)
-                == CGRect(x: 15, y: 104, width: 270, height: 592)
+                == CGRect(x: 0, y: 74, width: 300, height: 652)
         )
     }
 

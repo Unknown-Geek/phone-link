@@ -8,10 +8,11 @@ import CoreGraphics
 /// is a screen's area without the menu bar and the Dock. Lengths are rounded to whole points, a half
 /// to the even one.
 ///
-/// - A new window without a saved frame fits, title bar and all, three quarters of the visible area's
-///   width and height with the video's aspect, centred (`defaultFrame`). It then steps 32 points down
-///   and right while another mirroring window on its screen has its top-left corner within 4 points of
-///   its own, at most 8 times and only while it stays in the visible area (`cascaded`).
+/// - A new window fits, title bar and all, the full height of the visible area with the video's
+///   aspect (clamped to the visible width for wide frames), right-aligned in `visible`
+///   (`defaultFrame`). It then steps 32 points down and right while another mirroring window on its
+///   screen has its top-left corner within 4 points of its own, at most 8 times and only while it
+///   stays in the visible area (`cascaded`).
 /// - A video of a new aspect reshapes the window (`reshaped`): not when the video area's aspect is within
 ///   0.01 of it; else the frame the window had before its last reshape returns when it had that aspect
 ///   and fits the visible area; else the video area takes the video's own size — a backing pixel per
@@ -73,39 +74,38 @@ public enum MirrorWindowSizing {
 
     // MARK: - A new window
 
-    /// A new window's frame for a video of `aspect` (width ÷ height), centred in `visible`.
+    /// A new window's frame for a video of `aspect` (width ÷ height), filling the visible area
+    /// vertically (clamped to its width for wide frames) and aligned to its right edge.
     public static func defaultFrame(aspect: CGFloat, visible: CGRect, nonClient: CGSize) -> CGRect {
-        let box = CGSize(width: round(visible.width * defaultShare), height: round(visible.height * defaultShare))
-        let room = CGSize(width: box.width - nonClient.width, height: box.height - nonClient.height)
+        let room = CGSize(width: max(0, visible.width - nonClient.width), height: max(0, visible.height - nonClient.height))
         let roomAspect = room.height > 0 ? room.width / room.height : aspect
 
         let size = aspect <= roomAspect
-            ? CGSize(width: round(room.height * aspect) + nonClient.width, height: box.height)
-            : CGSize(width: box.width, height: round(room.width / aspect) + nonClient.height)
-        return centred(size, in: visible)
+            ? CGSize(width: round(room.height * aspect) + nonClient.width, height: visible.height)
+            : CGSize(width: visible.width, height: round(room.width / aspect) + nonClient.height)
+        return rightAligned(size, in: visible)
     }
 
     /// The frame a window takes again when the screens change: `defaultFrame`, made the smallest or the
-    /// largest window of `aspect` when it falls outside them, centred in `visible`.
+    /// largest window of `aspect` when it falls outside them, aligned to the right edge of `visible`.
     public static func defaultPlacement(aspect: CGFloat, visible: CGRect, nonClient: CGSize) -> CGRect {
         let frame = defaultFrame(aspect: aspect, visible: visible, nonClient: nonClient)
         let minimum = minimumSize(aspect: aspect, visible: visible, nonClient: nonClient)
         let maximum = maximumSize(aspect: aspect, visible: visible, nonClient: nonClient)
 
         if frame.width < minimum.width || frame.height < minimum.height {
-            return centred(minimum, in: visible)
+            return rightAligned(minimum, in: visible)
         }
         if frame.width > maximum.width || frame.height > maximum.height {
-            return centred(maximum, in: visible)
+            return rightAligned(maximum, in: visible)
         }
         return frame
     }
 
-    /// A frame of `size` centred in `visible`, rounded towards its top-left corner.
-    static func centred(_ size: CGSize, in visible: CGRect) -> CGRect {
-        let left = ((visible.width - size.width) / 2).rounded(.towardZero)
+    /// A frame of `size` aligned to the right edge of `visible` and vertically centred in it.
+    static func rightAligned(_ size: CGSize, in visible: CGRect) -> CGRect {
         let top = ((visible.height - size.height) / 2).rounded(.towardZero)
-        return CGRect(x: visible.minX + left, y: visible.maxY - top - size.height, width: size.width, height: size.height)
+        return CGRect(x: visible.maxX - size.width, y: visible.maxY - top - size.height, width: size.width, height: size.height)
     }
 
     /// `frame` stepped down and right away from the other mirroring windows (`peers`) on its screen:
