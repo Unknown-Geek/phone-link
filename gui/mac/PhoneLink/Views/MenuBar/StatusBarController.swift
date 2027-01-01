@@ -100,21 +100,26 @@ final class StatusBarController: NSObject {
 
         menu.addItem(.separator())
         menu.addItem(actionItem(String(localized: "Open Phone Link")) { [weak app] in app?.navigator.showWindow() })
-        menu.addItem(actionItem(String(localized: "Connection Health…")) { [weak app] in app?.navigator.showConnectionHealth() })
         menu.addItem(actionItem(String(localized: "Clipboard Shelf")) { [weak app] in app?.clipboardShelf.showPanel() })
         menu.addItem(actionItem(String(localized: "Settings…"), keyEquivalent: ",") { [weak app] in app?.openSettings() })
 
+        let moreItem = NSMenuItem(title: String(localized: "More"), action: nil, keyEquivalent: "")
+        let moreMenu = NSMenu()
+        moreMenu.autoenablesItems = false
+        moreMenu.addItem(actionItem(String(localized: "Connection Health…")) { [weak app] in app?.navigator.showConnectionHealth() })
         if app.updates.isEnabled {
             if let release = app.updates.offered {
                 let title = String(localized: "Update to Phone Link \(release.version.description)…")
-                menu.addItem(actionItem(title) { [weak app] in app?.updates.showWindow() })
+                moreMenu.addItem(actionItem(title) { [weak app] in app?.updates.showWindow() })
             } else {
-                menu.addItem(actionItem(String(localized: "Check for Updates…")) { [weak app] in app?.updates.checkNow() })
+                moreMenu.addItem(actionItem(String(localized: "Check for Updates…")) { [weak app] in app?.updates.checkNow() })
             }
         }
+        moreMenu.addItem(actionItem(String(localized: "About Phone Link")) { AboutPanel.show() })
+        moreItem.submenu = moreMenu
+        menu.addItem(moreItem)
 
         menu.addItem(.separator())
-        menu.addItem(actionItem(String(localized: "About Phone Link")) { AboutPanel.show() })
         menu.addItem(actionItem(String(localized: "Quit Phone Link"), keyEquivalent: "q") { NSApp.terminate(nil) })
         return menu
     }
@@ -129,7 +134,12 @@ final class StatusBarController: NSObject {
         let earbuds = app.earbuds
         let media = app.mediaControls
 
-        menu.addItem(infoItem(headerText()))
+        let lines = deviceStatus.lines
+        let battery = lines.first { $0.id == .battery }?.text
+        let networkParts = lines.filter { $0.id == .cellular || $0.id == .wifi || $0.id == .metered }
+        let header = battery.map { "\(headerText()) · \($0)" } ?? headerText()
+        menu.addItem(infoItem(header))
+
         if !controller.connected, !controller.allFeaturesDisabled, let failure = controller.connectFailure {
             menu.addItem(infoItem(failure))
         }
@@ -139,22 +149,22 @@ final class StatusBarController: NSObject {
         if controller.needsLinkToWindowsUpdate {
             menu.addItem(infoItem(String(localized: "Update Link to Windows on your phone.")))
         }
-
-        let lines = deviceStatus.lines
-        if lines.isEmpty {
+        if !networkParts.isEmpty {
+            menu.addItem(infoItem(networkParts.map(\.text).joined(separator: " · ")))
+        } else if lines.isEmpty {
             menu.addItem(infoItem(String(localized: "Phone Status Unavailable")))
-        } else {
-            for line in lines {
-                let item = infoItem(line.text, symbol: line.symbol)
-                menu.addItem(item)
-            }
         }
 
-        let modes = deviceStatus.doNotDisturb != nil || deviceStatus.ringer != nil
-        let reach = hotspot.item != nil || deviceStatus.ringMyPhone != nil
-        let handoff = files.canSend || mirroring.isOffered || camera.tile != nil || earbuds.tile != nil
+        let hasControls = deviceStatus.doNotDisturb != nil
+            || deviceStatus.ringer != nil
+            || hotspot.item != nil
+            || deviceStatus.ringMyPhone != nil
+            || files.canSend
+            || mirroring.isOffered
+            || camera.tile != nil
+            || earbuds.tile != nil
 
-        if modes {
+        if hasControls {
             menu.addItem(.separator())
             if let dnd = deviceStatus.doNotDisturb {
                 if let isOn = dnd.isOn {
@@ -167,16 +177,12 @@ final class StatusBarController: NSObject {
                 }
             }
             if let ringer = deviceStatus.ringer {
-                let item = actionItem(ringer.title, subtitle: ringer.hint, symbol: ringer.symbol) {
+                let item = actionItem(ringer.title, symbol: ringer.symbol) {
                     deviceStatus.cycleRingerMode()
                 }
                 item.isEnabled = ringer.isEnabled
                 menu.addItem(item)
             }
-        }
-
-        if reach {
-            menu.addItem(.separator())
             if let hotspotItem = hotspot.item {
                 switch hotspotItem {
                 case .connect, .connected:
@@ -201,10 +207,6 @@ final class StatusBarController: NSObject {
                     menu.addItem(item)
                 }
             }
-        }
-
-        if handoff {
-            menu.addItem(.separator())
             if files.canSend {
                 menu.addItem(actionItem(String(localized: "Send Files to Phone…"), symbol: "arrow.up.doc") { [weak app] in
                     app?.navigator.showSendFiles()
@@ -217,12 +219,14 @@ final class StatusBarController: NSObject {
                 })
             }
             if let tile = camera.tile {
-                let item = actionItem(tile.title, subtitle: tile.state, symbol: tile.symbol) { camera.toggleCamera() }
+                let title = tile.state.map { "\(tile.title) (\($0))" } ?? tile.title
+                let item = actionItem(title, symbol: tile.symbol) { camera.toggleCamera() }
                 item.isEnabled = tile.isEnabled
                 menu.addItem(item)
             }
             if let tile = earbuds.tile {
-                let item = actionItem(tile.title, subtitle: tile.state, symbol: tile.symbol) { earbuds.toggle() }
+                let title = tile.state.map { "\(tile.title) (\($0))" } ?? tile.title
+                let item = actionItem(title, symbol: tile.symbol) { earbuds.toggle() }
                 item.state = tile.isOn ? .on : .off
                 item.isEnabled = tile.isEnabled
                 menu.addItem(item)

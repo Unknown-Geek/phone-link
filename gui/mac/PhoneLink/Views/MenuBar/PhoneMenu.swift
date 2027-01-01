@@ -37,7 +37,6 @@ struct PhoneMenu: View {
         }
         Divider()
         Button("Open Phone Link") { navigator.showWindow() }
-        Button("Connection Health…") { navigator.showConnectionHealth() }
         Button("Clipboard Shelf") { clipboardShelf.showPanel() }
         Button("Settings…") {
             // An app without a Dock icon is not active while its menu is open; without this the
@@ -46,15 +45,18 @@ struct PhoneMenu: View {
             openSettings()
         }
         .keyboardShortcut(",")
-        if updates.isEnabled {
-            if let release = updates.offered {
-                Button("Update to Phone Link \(release.version.description)…") { updates.showWindow() }
-            } else {
-                Button("Check for Updates…") { updates.checkNow() }
+        Menu("More") {
+            Button("Connection Health…") { navigator.showConnectionHealth() }
+            if updates.isEnabled {
+                if let release = updates.offered {
+                    Button("Update to Phone Link \(release.version.description)…") { updates.showWindow() }
+                } else {
+                    Button("Check for Updates…") { updates.checkNow() }
+                }
             }
+            Button("About Phone Link") { AboutPanel.show() }
         }
         Divider()
-        Button("About Phone Link") { AboutPanel.show() }
         Button("Quit Phone Link") { NSApp.terminate(nil) }
             .keyboardShortcut("q")
     }
@@ -77,7 +79,10 @@ private struct PhoneStatusItems: View {
     @Environment(EarbudSwitcherModel.self) private var earbuds
 
     var body: some View {
-        Text(header)
+        let lines = deviceStatus.lines
+        let battery = lines.first { $0.id == .battery }?.text
+        let networkParts = lines.filter { $0.id == .cellular || $0.id == .wifi || $0.id == .metered }
+        Text(battery.map { "\(header) · \($0)" } ?? header)
         if !controller.connected, !controller.allFeaturesDisabled, let failure = controller.connectFailure {
             Text(failure)
         }
@@ -87,21 +92,10 @@ private struct PhoneStatusItems: View {
         if controller.needsLinkToWindowsUpdate {
             Text("Update Link to Windows on your phone.")
         }
-        let lines = deviceStatus.lines
-        if lines.isEmpty {
+        if !networkParts.isEmpty {
+            Text(networkParts.map(\.text).joined(separator: " · "))
+        } else if lines.isEmpty {
             Text("Phone Status Unavailable")
-        } else {
-            ForEach(lines) { line in
-                Label {
-                    Text(line.text)
-                } icon: {
-                    if let value = line.variableValue {
-                        Image(systemName: line.symbol, variableValue: value)
-                    } else {
-                        Image(systemName: line.symbol)
-                    }
-                }
-            }
         }
         PhoneControlGroups(
             deviceStatus: deviceStatus,
@@ -145,27 +139,22 @@ struct PhoneControlGroups: View {
     let separatesFirstGroup: Bool
 
     var body: some View {
-        let modes = deviceStatus.doNotDisturb != nil || deviceStatus.ringer != nil
-        let reach = hotspot.item != nil || deviceStatus.ringMyPhone != nil
-        let handoff = files.canSend || mirroring.isOffered || camera.tile != nil || earbuds.tile != nil
+        let hasControls = deviceStatus.doNotDisturb != nil
+            || deviceStatus.ringer != nil
+            || hotspot.item != nil
+            || deviceStatus.ringMyPhone != nil
+            || files.canSend
+            || mirroring.isOffered
+            || camera.tile != nil
+            || earbuds.tile != nil
 
-        if modes {
+        if hasControls {
             if separatesFirstGroup {
                 Divider()
             }
             PhoneModeItems(deviceStatus: deviceStatus)
-        }
-        if reach {
-            if separatesFirstGroup || modes {
-                Divider()
-            }
             HotspotItem(hotspot: hotspot)
             RingPhoneItems(deviceStatus: deviceStatus)
-        }
-        if handoff {
-            if separatesFirstGroup || modes || reach {
-                Divider()
-            }
             SendFilesItem(files: files, navigator: navigator)
             PhoneScreenItem(mirroring: mirroring)
             WebcamItem(camera: camera)
@@ -200,14 +189,10 @@ private struct PhoneModeItems: View {
             }
         }
         if let ringer = deviceStatus.ringer {
-            // A label followed by a text: SwiftUI makes the text the menu item's second line.
             Button {
                 deviceStatus.cycleRingerMode()
             } label: {
                 Label(ringer.title, systemImage: ringer.symbol)
-                if let hint = ringer.hint {
-                    Text(hint)
-                }
             }
             .disabled(!ringer.isEnabled)
         }
@@ -266,13 +251,11 @@ private struct WebcamItem: View {
 
     var body: some View {
         if let tile = camera.tile {
+            let title = tile.state.map { "\(tile.title) (\($0))" } ?? tile.title
             Button {
                 camera.toggleCamera()
             } label: {
-                Label(tile.title, systemImage: tile.symbol)
-                if let state = tile.state {
-                    Text(state)
-                }
+                Label(title, systemImage: tile.symbol)
             }
             .disabled(!tile.isEnabled)
         }
@@ -286,14 +269,12 @@ private struct EarbudItem: View {
 
     var body: some View {
         if let tile = earbuds.tile {
+            let title = tile.state.map { "\(tile.title) (\($0))" } ?? tile.title
             Toggle(isOn: Binding(
                 get: { tile.isOn },
                 set: { _ in earbuds.toggle() }
             )) {
-                Label(tile.title, systemImage: tile.symbol)
-                if let state = tile.state {
-                    Text(state)
-                }
+                Label(title, systemImage: tile.symbol)
             }
             .disabled(!tile.isEnabled)
         }

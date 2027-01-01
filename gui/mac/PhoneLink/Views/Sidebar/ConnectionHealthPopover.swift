@@ -7,6 +7,7 @@ import UniformTypeIdentifiers
 /// Live transport diagnostics popover opened from the sidebar phone status line or PhoneMenu.
 struct ConnectionHealthPopover: View {
     @Environment(EngineController.self) private var controller
+    @Environment(DeviceStatusModel.self) private var deviceStatus
     @Environment(PhoneFilesModel.self) private var phoneFiles
     @Environment(ConnectedCameraModel.self) private var camera
     @Environment(EarbudSwitcherModel.self) private var earbuds
@@ -53,6 +54,22 @@ struct ConnectionHealthPopover: View {
                     value: bluetoothLabel(current),
                     tint: bluetoothTint(current)
                 )
+                if let phoneStatus = deviceStatus.status, phoneStatus.live {
+                    if phoneStatus.bluetooth != .unknown {
+                        healthRow(
+                            title: String(localized: "Phone Bluetooth"),
+                            value: phoneStatus.bluetooth == .on ? String(localized: "On") : String(localized: "Off"),
+                            tint: phoneStatus.bluetooth == .on ? .green : .secondary
+                        )
+                    }
+                    if let mobileData = phoneStatus.mobileData {
+                        healthRow(
+                            title: String(localized: "Mobile Data"),
+                            value: mobileData ? String(localized: "On") : String(localized: "Off"),
+                            tint: mobileData ? .green : .secondary
+                        )
+                    }
+                }
                 healthRow(
                     title: String(localized: "Finder Integration"),
                     value: fileProviderLabel,

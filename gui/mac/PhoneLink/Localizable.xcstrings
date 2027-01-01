@@ -5379,6 +5379,16 @@
         }
       }
     },
+    "Mobile Data" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "모바일 데이터"
+          }
+        }
+      }
+    },
     "Mobile Data Off" : {
       "localizations" : {
         "ko" : {
@@ -5415,6 +5425,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "모바일 네트워크가 꺼져 있어요"
+          }
+        }
+      }
+    },
+    "More" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "더 보기"
           }
         }
       }
@@ -6636,6 +6656,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "휴대폰"
+          }
+        }
+      }
+    },
+    "Phone Bluetooth" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "휴대폰 Bluetooth"
           }
         }
       }
