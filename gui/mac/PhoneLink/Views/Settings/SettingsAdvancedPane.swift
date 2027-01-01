@@ -8,7 +8,6 @@ private let log = AppLog(category: "settings")
 /// that re-registers it on the next sign-in, and the app's log.
 struct SettingsAdvancedPane: View {
     @Environment(EngineController.self) private var controller
-    @Environment(AdbBridgeModel.self) private var adbBridge
     @AppStorage(PreferenceKeys.nanoDirectOnly) private var nanoDirectOnly = false
     @State private var registration: DeviceRegistration?
     @State private var confirmingReset = false
@@ -16,7 +15,6 @@ struct SettingsAdvancedPane: View {
     @State private var failure: String?
 
     var body: some View {
-        @Bindable var adbBridge = adbBridge
         Form {
             Section {
                 if let registration {
@@ -63,86 +61,6 @@ struct SettingsAdvancedPane: View {
                 Text("Keeps screen mirroring, audio, and file transfer streams strictly on your local Wi-Fi or Tailscale (E2EE) without contacting Microsoft's STUN/TURN relay servers. Signaling still uses Microsoft's cloud because stock Link to Windows requires it.")
             }
 
-            Section {
-                Toggle("Advanced Wireless / Tailscale ADB Bridge", isOn: $adbBridge.enabled)
-                if adbBridge.enabled {
-                    TextField("Tailscale IP or MagicDNS:port (optional)", text: $adbBridge.remoteTarget)
-                        .textFieldStyle(.roundedBorder)
-                        .autocorrectionDisabled()
-                    if let validation = adbBridge.targetValidation {
-                        if validation.warnsPublicIp {
-                            Label("Public IP address detected. Prefer LAN Wi-Fi or Tailscale instead of exposing ADB to the internet.", systemImage: "exclamationmark.triangle.fill")
-                                .font(.caption)
-                                .foregroundStyle(.orange)
-                        } else if validation.kind == .invalid {
-                            Label("Enter a valid host:port or [IPv6]:port target.", systemImage: "exclamationmark.circle")
-                                .font(.caption)
-                                .foregroundStyle(.red)
-                        } else if validation.skipsMdns {
-                            Text("Direct Tailscale target configured; LAN mDNS discovery is skipped.")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-
-                    Stepper(value: $adbBridge.largeFileThresholdMB, in: 10...2048, step: 10) {
-                        LabeledContent("Large-file ADB threshold") {
-                            Text("\(adbBridge.largeFileThresholdMB) MB")
-                                .monospacedDigit()
-                        }
-                    }
-
-                    Picker("Mirroring Mode", selection: $adbBridge.mirrorMode) {
-                        Text("Native Link to Windows").tag(AdbMirrorMode.native)
-                        Text("ADB High-Performance (60 fps)").tag(AdbMirrorMode.adb)
-                    }
-                    if adbBridge.mirrorMode == .adb {
-                        Picker("Resolution Cap", selection: $adbBridge.mirrorResolution) {
-                            ForEach(AdbMirrorResolution.allCases) { resolution in
-                                Text(resolution.title).tag(resolution)
-                            }
-                        }
-                        Stepper(value: $adbBridge.mirrorBitrateMbps, in: 4...24, step: 2) {
-                            LabeledContent("Video Bitrate") {
-                                Text("\(adbBridge.mirrorBitrateMbps) Mbps")
-                                    .monospacedDigit()
-                            }
-                        }
-                        Toggle("Turn phone screen off while mirroring", isOn: $adbBridge.turnScreenOff)
-                        Toggle("Keep phone awake while mirroring", isOn: $adbBridge.stayAwake)
-                        HStack {
-                            TextField("Path to scrcpy-server.jar", text: $adbBridge.scrcpyJarPath)
-                                .textFieldStyle(.roundedBorder)
-                            Button("Choose…") { chooseScrcpyJar() }
-                        }
-                        if !adbBridge.scrcpyJarPath.isEmpty, !adbBridge.isJarConfigured {
-                            Label("File not found at the selected path.", systemImage: "exclamationmark.triangle")
-                                .font(.caption)
-                                .foregroundStyle(.orange)
-                        }
-                    }
-
-                    HStack {
-                        LabeledContent("Status", value: adbBridge.healthLabel)
-                        Spacer()
-                        if adbBridge.state.connected {
-                            Button("Disconnect") { Task { await adbBridge.disconnect() } }
-                        } else {
-                            Button("Connect") { Task { await adbBridge.connect() } }
-                        }
-                    }
-                    if let error = adbBridge.lastError {
-                        Text(error)
-                            .font(.caption)
-                            .foregroundStyle(.red)
-                    }
-                }
-            } header: {
-                Text("Wireless ADB Bridge")
-            } footer: {
-                Text("Wireless only (LAN Wi-Fi or Tailscale). Disabled by default so stock Link to Windows runs unchanged. No scrcpy binary is bundled; supply your own scrcpy-server JAR for ADB mirroring.")
-            }
-
             SettingsLogSection()
         }
         .settingsPaneForm()
@@ -179,16 +97,6 @@ struct SettingsAdvancedPane: View {
 
             resetting = false
             registration = controller.deviceRegistration()
-        }
-    }
-
-    private func chooseScrcpyJar() {
-        let panel = NSOpenPanel()
-        panel.canChooseFiles = true
-        panel.canChooseDirectories = false
-        panel.allowsMultipleSelection = false
-        if panel.runModal() == .OK, let url = panel.url {
-            adbBridge.scrcpyJarPath = url.path
         }
     }
 }

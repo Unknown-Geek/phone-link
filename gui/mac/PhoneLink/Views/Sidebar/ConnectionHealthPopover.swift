@@ -11,7 +11,6 @@ struct ConnectionHealthPopover: View {
     @Environment(PhoneFilesModel.self) private var phoneFiles
     @Environment(ConnectedCameraModel.self) private var camera
     @Environment(EarbudSwitcherModel.self) private var earbuds
-    @Environment(AdbBridgeModel.self) private var adbBridge
 
     @State private var snapshot: ConnectionHealthSnapshot?
     @State private var repairing = false
@@ -79,11 +78,6 @@ struct ConnectionHealthPopover: View {
                     title: String(localized: "Virtual Webcam"),
                     value: cameraExtensionLabel,
                     tint: cameraExtensionTint
-                )
-                healthRow(
-                    title: String(localized: "ADB Bridge"),
-                    value: adbBridge.healthLabel,
-                    tint: adbBridge.state.connected ? .green : .secondary
                 )
             }
 

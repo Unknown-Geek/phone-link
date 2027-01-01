@@ -34,8 +34,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let hotspot: HotspotModel
     let connectedCamera: ConnectedCameraModel
     let earbuds: EarbudSwitcherModel
-    let adbBridge: AdbBridgeModel
-    let adbDiscovery: AdbDiscoveryAdapter
     let pairing: PairingModel
     let phoneApps: PhoneAppsModel
     let mirroring: ScreenMirroringModel
@@ -148,13 +146,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             camera: edges.phoneCamera
         )
         earbuds = EarbudSwitcherModel(switcher: BluetoothEarbudSwitcher())
-        let adbDiscovery = AdbDiscoveryAdapter()
-        self.adbDiscovery = adbDiscovery
-        adbBridge = AdbBridgeModel(
-            api: controller.adbBridge,
-            startDiscovery: { adbDiscovery.start() },
-            stopDiscovery: { adbDiscovery.stop() }
-        )
         pairing = PairingModel(api: controller.pairing, hub: hub)
         let phoneApps = PhoneAppsModel(api: controller.phoneApps, hub: hub)
         self.phoneApps = phoneApps
@@ -212,11 +203,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         connectedCamera.presentControlWindow = { [weak self] shown in self?.showCameraWindow(shown) }
         earbuds.presentFailure = { [weak self] failure in self?.showFailure(failure) }
-        adbDiscovery.onEndpointsChanged = { [weak self] endpoints in
-            DispatchQueue.main.async {
-                MainActor.assumeIsolated { self?.adbBridge.updateDiscoveredLanEndpoints(endpoints) }
-            }
-        }
         callControl.presentPopup = { [weak self] shown in self?.showIncomingCallPanel(shown) }
         callControl.presentCallWindow = { [weak self] shown in self?.showCallWindow(shown) }
         callControl.canMessage = { [weak self] in self?.messages.isGated == false }
@@ -281,7 +267,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             .environment(hotspot)
             .environment(connectedCamera)
             .environment(earbuds)
-            .environment(adbBridge)
             .environment(pairing)
             .environment(phoneApps)
             .environment(mirroring)

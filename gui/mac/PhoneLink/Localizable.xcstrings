@@ -525,26 +525,6 @@
     "%lld" : {
       "shouldTranslate" : false
     },
-    "%lld MB" : {
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld MB"
-          }
-        }
-      }
-    },
-    "%lld Mbps" : {
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld Mbps"
-          }
-        }
-      }
-    },
     "%lld Selected" : {
       "localizations" : {
         "ko" : {
@@ -659,26 +639,6 @@
         }
       }
     },
-    "1080p" : {
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "1080p"
-          }
-        }
-      }
-    },
-    "720p (Smoother on Weak Wi-Fi)" : {
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "720p (약한 Wi-Fi에서 더 부드러움)"
-          }
-        }
-      }
-    },
     "A call is in progress" : {
       "localizations" : {
         "ko" : {
@@ -729,26 +689,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "발신자 표시 제한 번호에는 메시지를 보낼 수 없어요"
-          }
-        }
-      }
-    },
-    "ADB Bridge" : {
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ADB 브리지"
-          }
-        }
-      }
-    },
-    "ADB High-Performance (60 fps)" : {
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ADB 고성능 (60 fps)"
           }
         }
       }
@@ -819,16 +759,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "고급"
-          }
-        }
-      }
-    },
-    "Advanced Wireless / Tailscale ADB Bridge" : {
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "고급 무선 / Tailscale ADB 브리지"
           }
         }
       }
@@ -2222,16 +2152,6 @@
         }
       }
     },
-    "Choose…" : {
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "선택…"
-          }
-        }
-      }
-    },
     "Clear" : {
       "localizations" : {
         "ko" : {
@@ -2262,42 +2182,12 @@
         }
       }
     },
-    "Clear Data" : {
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "데이터 지우기"
-          }
-        }
-      }
-    },
-    "Clear Google Messages Data?" : {
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Google 메시지 데이터를 지울까요?"
-          }
-        }
-      }
-    },
     "Clear Log…" : {
       "localizations" : {
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "로그 지우기…"
-          }
-        }
-      }
-    },
-    "Clear WhatsApp Data?" : {
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "WhatsApp 데이터를 지울까요?"
           }
         }
       }
@@ -3851,16 +3741,6 @@
         }
       }
     },
-    "Direct Tailscale target configured; LAN mDNS discovery is skipped." : {
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "직접 Tailscale 대상이 설정되어 LAN mDNS 탐색을 건너뛰어요."
-          }
-        }
-      }
-    },
     "Direct Wi-Fi" : {
       "localizations" : {
         "ko" : {
@@ -4021,16 +3901,6 @@
         }
       }
     },
-    "Each web messaging tab uses its own isolated site data store and stays separate from your Microsoft sign-in." : {
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "각 웹 메시지 탭은 독립된 사이트 데이터 저장소를 사용하며 Microsoft 로그인과 분리되어 있어요."
-          }
-        }
-      }
-    },
     "Earbuds" : {
       "localizations" : {
         "ko" : {
@@ -4097,16 +3967,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "전화번호를 입력해 주세요."
-          }
-        }
-      }
-    },
-    "Enter a valid host:port or [IPv6]:port target." : {
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "올바른 host:port 또는 [IPv6]:port 대상을 입력하세요."
           }
         }
       }
@@ -4198,16 +4058,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "즐겨찾기"
-          }
-        }
-      }
-    },
-    "File not found at the selected path." : {
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "선택한 경로에서 파일을 찾을 수 없어요."
           }
         }
       }
@@ -4418,26 +4268,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "GitHub의 릴리스 목록을 읽을 수 없습니다."
-          }
-        }
-      }
-    },
-    "Google Messages" : {
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Google 메시지"
-          }
-        }
-      }
-    },
-    "Google Messages for Web" : {
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "웹용 Google 메시지"
           }
         }
       }
@@ -4701,26 +4531,6 @@
         }
       }
     },
-    "Keep Data" : {
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "데이터 유지"
-          }
-        }
-      }
-    },
-    "Keep phone awake while mirroring" : {
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "미러링 중 휴대폰 화면 깨우기 유지"
-          }
-        }
-      }
-    },
     "Keep your phone nearby with Bluetooth on, then connect again." : {
       "localizations" : {
         "ko" : {
@@ -4767,16 +4577,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "키패드"
-          }
-        }
-      }
-    },
-    "Large-file ADB threshold" : {
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "대용량 파일 ADB 임계값"
           }
         }
       }
@@ -5158,16 +4958,6 @@
         }
       }
     },
-    "Messaging Provider" : {
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "메시지 제공업체"
-          }
-        }
-      }
-    },
     "Metered Connection" : {
       "localizations" : {
         "ko" : {
@@ -5204,16 +4994,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Microsoft에서 제시간에 응답하지 않았어요. 다시 시도해 주세요."
-          }
-        }
-      }
-    },
-    "Mirroring Mode" : {
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "미러링 모드"
           }
         }
       }
@@ -5355,16 +5135,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "이름 또는 번호"
-          }
-        }
-      }
-    },
-    "Native Link to Windows" : {
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "기본 Windows와 연결"
           }
         }
       }
@@ -6409,16 +6179,6 @@
         }
       }
     },
-    "Path to scrcpy-server.jar" : {
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "scrcpy-server.jar 경로"
-          }
-        }
-      }
-    },
     "Pause" : {
       "localizations" : {
         "ko" : {
@@ -7120,16 +6880,6 @@
         }
       }
     },
-    "Public IP address detected. Prefer LAN Wi-Fi or Tailscale instead of exposing ADB to the internet." : {
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "공인 IP 주소가 감지되었어요. ADB를 인터넷에 노출하지 말고 LAN Wi-Fi나 Tailscale을 사용하세요."
-          }
-        }
-      }
-    },
     "QR code for pairing your phone" : {
       "localizations" : {
         "ko" : {
@@ -7494,16 +7244,6 @@
         }
       }
     },
-    "Resolution Cap" : {
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "해상도 상한"
-          }
-        }
-      }
-    },
     "Restart Required" : {
       "localizations" : {
         "ko" : {
@@ -7670,16 +7410,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "보낼 SIM"
-          }
-        }
-      }
-    },
-    "SMS / RCS" : {
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "SMS / RCS"
           }
         }
       }
@@ -8281,16 +8011,6 @@
         }
       }
     },
-    "Showing %@ in the detail pane." : {
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "세부 정보 영역에 %@ 탭을 표시하고 있어요."
-          }
-        }
-      }
-    },
     "Shown when Reduce Transparency is off in System Settings › Accessibility › Display." : {
       "localizations" : {
         "ko" : {
@@ -8811,16 +8531,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tailscale"
-          }
-        }
-      }
-    },
-    "Tailscale IP or MagicDNS:port (optional)" : {
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tailscale IP 또는 MagicDNS:port (선택 사항)"
           }
         }
       }
@@ -10016,16 +9726,6 @@
         }
       }
     },
-    "Turn phone screen off while mirroring" : {
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "미러링 중 휴대폰 화면 끄기"
-          }
-        }
-      }
-    },
     "Turn them on to open %@'s screen and apps on this Mac." : {
       "localizations" : {
         "ko" : {
@@ -10578,16 +10278,6 @@
         }
       }
     },
-    "Video Bitrate" : {
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "비디오 비트레이트"
-          }
-        }
-      }
-    },
     "Virtual Webcam" : {
       "localizations" : {
         "ko" : {
@@ -10664,36 +10354,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "계속하려면 %@ 화면을 켜 주세요."
-          }
-        }
-      }
-    },
-    "Web Messaging" : {
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "웹 메시지"
-          }
-        }
-      }
-    },
-    "WhatsApp" : {
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "WhatsApp"
-          }
-        }
-      }
-    },
-    "WhatsApp Web" : {
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "WhatsApp 웹"
           }
         }
       }
@@ -10808,36 +10468,6 @@
         }
       }
     },
-    "Wireless ADB Bridge" : {
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "무선 ADB 브리지"
-          }
-        }
-      }
-    },
-    "Wireless LAN" : {
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "무선 LAN"
-          }
-        }
-      }
-    },
-    "Wireless only (LAN Wi-Fi or Tailscale). Disabled by default so stock Link to Windows runs unchanged. No scrcpy binary is bundled; supply your own scrcpy-server JAR for ADB mirroring." : {
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "무선 전용(LAN Wi-Fi 또는 Tailscale)이에요. 기본값으로 비활성화되어 있어 기존 Windows와 연결 동작이 유지돼요. scrcpy 바이너리는 포함되어 있지 않으며 ADB 미러링을 쓰려면 직접 scrcpy-server JAR을 지정하세요."
-          }
-        }
-      }
-    },
     "Work" : {
       "comment" : "Phone number type",
       "localizations" : {
@@ -10896,16 +10526,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "시스템 설정 › 일반 › 로그인 항목에서 변경할 수 있어요."
-          }
-        }
-      }
-    },
-    "You can keep your signed-in session for later, or remove all saved cookies and site data for this tab." : {
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "나중에 다시 쓰도록 로그인 세션을 유지하거나, 이 탭에 저장된 모든 쿠키와 사이트 데이터를 삭제할 수 있어요."
           }
         }
       }

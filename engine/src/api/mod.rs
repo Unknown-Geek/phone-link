@@ -12,7 +12,6 @@
 //! The features' own types stay free of `uniffi`: a mirror can drop what the UI does not read and
 //! rename what would clash in one Swift module (the two features' `SyncState`).
 
-pub mod adb_bridge;
 pub mod audio;
 pub mod bluetooth;
 pub mod calling;

@@ -5,7 +5,6 @@ use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
-use crate::api::adb_bridge::AdbBridgeApi;
 use crate::api::audio::AudioApi;
 use crate::api::calling::CallingApi;
 use crate::api::clipboard::ClipboardApi;
@@ -133,8 +132,6 @@ pub struct Engine {
     /// Web sign-ins awaiting the UI's answer (empty unless `edges.web_sign_in` is the event-driven
     /// one built by the `uniffi` constructor).
     web_sign_in_pending: Arc<WebSignInPending>,
-    /// Optional wireless-only ADB bridge (disabled by default).
-    adb_bridge: Arc<phonelink_adb_bridge::AdbBridge>,
 }
 
 impl Engine {
@@ -165,7 +162,6 @@ impl Engine {
             core: Mutex::new(None),
             remote_config: Mutex::new(None),
             web_sign_in_pending,
-            adb_bridge: Arc::new(phonelink_adb_bridge::AdbBridge::new()),
         })
     }
 
@@ -573,11 +569,6 @@ impl Engine {
     /// Pairing sessions that link a phone to the signed-in account.
     pub fn pairing(self: Arc<Self>) -> Arc<PairingApi> {
         PairingApi::new(self)
-    }
-
-    /// Optional wireless-only ADB bridge (disabled by default).
-    pub fn adb_bridge(self: Arc<Self>) -> Arc<AdbBridgeApi> {
-        AdbBridgeApi::new(self.adb_bridge.clone())
     }
 
     /// Whether Nano skips Microsoft STUN/TURN servers and only attempts direct LAN and Tailscale paths.

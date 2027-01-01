@@ -80,7 +80,6 @@ public final class EngineController {
     public let hotspot: any HotspotApiProtocol
     public let phoneApi: any PhoneApiProtocol
     public let pairing: any PairingApiProtocol
-    public let adbBridge: any AdbBridgeApiProtocol
 
     /// Called when the phone asks to bring the window forward (with its `ms-phone:` URI).
     public var onBringWindowForward: ((String) -> Void)?
@@ -124,7 +123,6 @@ public final class EngineController {
         hotspot = engine.hotspot()
         phoneApi = engine.phone()
         pairing = engine.pairing()
-        adbBridge = engine.adbBridge()
         engine.setNanoDirectOnly(enabled: UserDefaults.standard.bool(forKey: PreferenceKeys.nanoDirectOnly))
 
         hub.onEvent { [weak self] event in

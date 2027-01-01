@@ -69,37 +69,14 @@ struct MainWindow: View {
     }
 }
 
-/// Messages workspace supporting Wide Split View (3 columns), Compact Mode (single-column push/pop
-/// without the app sidebar), and optional isolated web messaging tabs.
+/// Messages workspace supporting Wide Split View (3 columns) and Compact Mode (single-column
+/// push/pop without the app sidebar).
 private struct MessagesWorkspace: View {
     @Binding var selection: AppSection
     @Binding var compactLayout: Bool
     @Environment(MessagesModel.self) private var messages
     @Environment(AppNavigator.self) private var navigator
-    @AppStorage(PreferenceKeys.webGoogleMessagesEnabled) private var googleMessagesEnabled = false
-    @AppStorage(PreferenceKeys.webWhatsAppEnabled) private var whatsappEnabled = false
-    @AppStorage(PreferenceKeys.messagesActiveWebTab) private var activeWebTabRaw = WebMessagingTab.sms.rawValue
     @State private var showingCompactDetail = false
-
-    private var enabledTabs: [WebMessagingTab] {
-        WebMessagingSettings.enabledTabs(googleMessages: googleMessagesEnabled, whatsapp: whatsappEnabled)
-    }
-
-    private var activeTab: WebMessagingTab {
-        let selected = WebMessagingTab(rawValue: activeWebTabRaw) ?? .sms
-        return WebMessagingSettings.effectiveTab(
-            selected: selected,
-            googleMessages: googleMessagesEnabled,
-            whatsapp: whatsappEnabled
-        )
-    }
-
-    private var tabBinding: Binding<WebMessagingTab> {
-        Binding(
-            get: { activeTab },
-            set: { activeWebTabRaw = $0.rawValue }
-        )
-    }
 
     var body: some View {
         Group {
@@ -124,7 +101,6 @@ private struct MessagesWorkspace: View {
         }
         .onChange(of: navigator.conversationRequest, initial: true) { _, request in
             guard let request else { return }
-            activeWebTabRaw = WebMessagingTab.sms.rawValue
             if compactLayout {
                 messages.select(request)
                 showingCompactDetail = true
@@ -133,7 +109,6 @@ private struct MessagesWorkspace: View {
         }
         .onChange(of: navigator.messageRequest, initial: true) { _, request in
             guard let request else { return }
-            activeWebTabRaw = WebMessagingTab.sms.rawValue
             if compactLayout {
                 messages.write(to: request)
                 showingCompactDetail = true
@@ -154,73 +129,26 @@ private struct MessagesWorkspace: View {
         }
     }
 
-    @ViewBuilder
-    private var tabPickerBar: some View {
-        if enabledTabs.count > 1 {
-            VStack(spacing: 0) {
-                Picker("Messaging Provider", selection: tabBinding) {
-                    ForEach(enabledTabs) { tab in
-                        Text(tab.title).tag(tab)
-                    }
-                }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-                .padding(.horizontal, 12)
-                .padding(.vertical, 8)
-                Divider()
-            }
-            .background(.bar)
-        }
-    }
-
     private var splitBody: some View {
         NavigationSplitView {
             Sidebar(selection: $selection)
         } content: {
-            if activeTab == .sms {
-                VStack(spacing: 0) {
-                    tabPickerBar
-                    ConversationListColumn()
-                }
-            } else {
-                VStack(spacing: 0) {
-                    tabPickerBar
-                    ContentUnavailableView(
-                        activeTab.title,
-                        systemImage: "globe",
-                        description: Text("Showing \(activeTab.title) in the detail pane.")
-                    )
-                }
-                .navigationSplitViewColumnWidth(min: 220, ideal: 260, max: 320)
-            }
+            ConversationListColumn()
         } detail: {
-            if activeTab == .sms {
-                ConversationDetailColumn()
-            } else {
-                WebMessagingTabView(tab: activeTab)
-                    .id(activeTab)
-            }
+            ConversationDetailColumn()
         }
     }
 
     private var compactBody: some View {
-        VStack(spacing: 0) {
-            tabPickerBar
-            if activeTab == .sms {
-                NavigationStack {
-                    ConversationListColumn(isCompact: true)
-                        .navigationDestination(isPresented: $showingCompactDetail) {
-                            ConversationDetailColumn()
-                        }
+        NavigationStack {
+            ConversationListColumn(isCompact: true)
+                .navigationDestination(isPresented: $showingCompactDetail) {
+                    ConversationDetailColumn()
                 }
-                .onChange(of: showingCompactDetail) { wasShowing, isShowing in
-                    if wasShowing && !isShowing && messages.detail != nil {
-                        messages.select(nil)
-                    }
-                }
-            } else {
-                WebMessagingTabView(tab: activeTab)
-                    .id(activeTab)
+        }
+        .onChange(of: showingCompactDetail) { wasShowing, isShowing in
+            if wasShowing && !isShowing && messages.detail != nil {
+                messages.select(nil)
             }
         }
     }

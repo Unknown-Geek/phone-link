@@ -425,7 +425,6 @@ private final class FakeEngine: EngineProtocol, Sendable {
     func phoneApps() -> PhoneAppsApi { PhoneAppsApi(noPointer: .init()) }
     func screenMirroring() -> ScreenMirroringApi { ScreenMirroringApi(noPointer: .init()) }
     func pairing() -> PairingApi { PairingApi(noPointer: .init()) }
-    func adbBridge() -> AdbBridgeApi { AdbBridgeApi(noPointer: .init()) }
 
     func notificationResponse(id: String, userInfo: [String: String], response: NotificationResponse) throws {
         calls.withLock { $0.responses.append(id) }
