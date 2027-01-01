@@ -13,7 +13,9 @@ use std::time::{Duration, Instant};
 
 use base64::Engine as _;
 
-use super::candidate::{Candidate, CandidateType, SessionDescription, assign_foundations, local_preference};
+use super::candidate::{
+    Candidate, CandidateType, SessionDescription, assign_foundations, host_local_preference, is_tailscale,
+};
 use super::stun::{self, Message, TransactionId, method};
 
 mod checks;
@@ -237,18 +239,23 @@ impl IceAgent {
         };
 
         for (i, base) in agent.bases.clone().iter().enumerate() {
+            let tailscale = is_tailscale(base.address.ip());
             agent.add_local(
                 Candidate::local(
                     CandidateType::Host,
                     base.address,
                     base.address,
                     None,
-                    local_preference(base.interface_index),
+                    host_local_preference(base.address.ip(), base.interface_index),
                 ),
                 i,
                 None,
             );
 
+            // Tunnel interfaces should not send STUN/TURN gathering probes that stall on utun.
+            if tailscale {
+                continue;
+            }
             for server in config.stun.iter().filter(|s| s.is_ipv4() == base.address.is_ipv4()) {
                 let request = Message::request(method::BINDING);
                 agent.start_transaction(
@@ -265,7 +272,7 @@ impl IceAgent {
 
         if let Some(turn) = config.turn {
             for (i, base) in agent.bases.clone().iter().enumerate() {
-                if base.address.is_ipv4() != turn.address.is_ipv4() {
+                if base.address.is_ipv4() != turn.address.is_ipv4() || is_tailscale(base.address.ip()) {
                     continue;
                 }
 

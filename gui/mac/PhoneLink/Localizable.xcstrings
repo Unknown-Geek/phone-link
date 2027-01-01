@@ -3961,6 +3961,16 @@
         }
       }
     },
+    "Direct LAN / Tailscale Only (Disable Microsoft STUN/TURN)" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "직접 LAN / Tailscale 전용 (Microsoft STUN/TURN 비활성화)"
+          }
+        }
+      }
+    },
     "Direct Tailscale target configured; LAN mDNS discovery is skipped." : {
       "localizations" : {
         "ko" : {
@@ -4901,6 +4911,16 @@
         }
       }
     },
+    "Keeps screen mirroring, audio, and file transfer streams strictly on your local Wi-Fi or Tailscale (E2EE) without contacting Microsoft's STUN/TURN relay servers. Signaling still uses Microsoft's cloud because stock Link to Windows requires it." : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Microsoft의 STUN/TURN 릴레이 서버에 연결하지 않고 화면 미러링, 오디오, 파일 전송 스트림을 로컬 Wi-Fi 또는 Tailscale(종단간 암호화)로만 제한합니다. 기본 Windows와 연결 앱 특성상 시그널링은 계속 Microsoft 클라우드를 사용합니다."
+          }
+        }
+      }
+    },
     "Keyboard Settings" : {
       "localizations" : {
         "ko" : {
@@ -5525,6 +5545,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "기본 Windows와 연결"
+          }
+        }
+      }
+    },
+    "Network" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "네트워크"
           }
         }
       }

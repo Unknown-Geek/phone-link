@@ -47,6 +47,8 @@ public enum PreferenceKeys {
     public static let messagesActiveWebTab = "messagesActiveWebTab"
     /// Enables the optional wireless-only ADB bridge (default off).
     public static let adbBridgeEnabled = "adbBridgeEnabled"
+    /// Skips Microsoft STUN/TURN servers so Nano uses direct LAN and Tailscale paths only (default off).
+    public static let nanoDirectOnly = "nanoDirectOnly"
     /// Optional user-supplied remote wireless ADB target (`100.64.x.x:port`, `[fd7a::1]:port`, or MagicDNS).
     public static let adbRemoteTarget = "adbRemoteTarget"
     /// File size threshold (MB) above which transfers route over wireless ADB when connected (default 100).

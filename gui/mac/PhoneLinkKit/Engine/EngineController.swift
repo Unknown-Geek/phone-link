@@ -125,6 +125,7 @@ public final class EngineController {
         phoneApi = engine.phone()
         pairing = engine.pairing()
         adbBridge = engine.adbBridge()
+        engine.setNanoDirectOnly(enabled: UserDefaults.standard.bool(forKey: PreferenceKeys.nanoDirectOnly))
 
         hub.onEvent { [weak self] event in
             self?.handle(event)
@@ -134,6 +135,16 @@ public final class EngineController {
     /// Read-only transport health snapshot from the engine.
     public func connectionHealth() -> ConnectionHealthSnapshot {
         engine.connectionHealth()
+    }
+
+    /// Whether Nano skips Microsoft STUN/TURN servers and uses direct LAN and Tailscale paths only.
+    public func nanoDirectOnly() -> Bool {
+        engine.nanoDirectOnly()
+    }
+
+    /// Updates direct-only Nano mode live and takes effect on the next connection attempt.
+    public func setNanoDirectOnly(_ enabled: Bool) {
+        engine.setNanoDirectOnly(enabled: enabled)
     }
 
     /// Refreshes tokens if possible, closes stale SignalR sockets, and re-runs negotiation without

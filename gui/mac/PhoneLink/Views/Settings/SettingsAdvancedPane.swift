@@ -9,6 +9,7 @@ private let log = AppLog(category: "settings")
 struct SettingsAdvancedPane: View {
     @Environment(EngineController.self) private var controller
     @Environment(AdbBridgeModel.self) private var adbBridge
+    @AppStorage(PreferenceKeys.nanoDirectOnly) private var nanoDirectOnly = false
     @State private var registration: DeviceRegistration?
     @State private var confirmingReset = false
     @State private var resetting = false
@@ -49,6 +50,17 @@ struct SettingsAdvancedPane: View {
                 Text(
                     "Removes this Mac's records from your account and signs out. The next sign-in registers this Mac again with a new ID. The earlier registration stays on your Microsoft account."
                 )
+            }
+
+            Section {
+                Toggle("Direct LAN / Tailscale Only (Disable Microsoft STUN/TURN)", isOn: $nanoDirectOnly)
+                    .onChange(of: nanoDirectOnly) { _, enabled in
+                        controller.setNanoDirectOnly(enabled)
+                    }
+            } header: {
+                Text("Network")
+            } footer: {
+                Text("Keeps screen mirroring, audio, and file transfer streams strictly on your local Wi-Fi or Tailscale (E2EE) without contacting Microsoft's STUN/TURN relay servers. Signaling still uses Microsoft's cloud because stock Link to Windows requires it.")
             }
 
             Section {

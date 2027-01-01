@@ -14,13 +14,13 @@ impl RelaySource for Fixed {
 #[tokio::test]
 async fn without_a_served_configuration_the_mirroring_race_is_ip_and_ice() {
     let phone = PhoneRemoting { flags: 0x1EFFF, contract_version: 3.99 };
-    let a = mirroring_attempts(&Flags::default(), phone, &NoRelay).await;
+    let a = mirroring_attempts(&Flags::default(), phone, &NoRelay, false).await;
     let t: Vec<i32> = a.iter().map(|a| a.transport).collect();
     assert_eq!(t, vec![0, 1]);
     assert!(a[0].first && !a[1].first && a.iter().all(|a| a.multiple_connections));
 
     let old = PhoneRemoting { flags: 0, contract_version: 3.99 };
-    let a = mirroring_attempts(&Flags::default(), old, &NoRelay).await;
+    let a = mirroring_attempts(&Flags::default(), old, &NoRelay, false).await;
     assert_eq!((a.len(), a[0].multiple_connections), (1, false));
 }
 
@@ -29,12 +29,12 @@ async fn the_served_stun_server_adds_ice_stun_and_the_attempt_bits_filter_the_ra
     let phone = PhoneRemoting { flags: 0x1EFFF, contract_version: 3.99 };
 
     let flags = served([("RemotingStunServer", json!("stun.a:3478, stun.b"))]);
-    let a = mirroring_attempts(&flags, phone, &NoRelay).await;
+    let a = mirroring_attempts(&flags, phone, &NoRelay, false).await;
     assert_eq!(a.iter().map(|a| a.transport).collect::<Vec<_>>(), vec![0, 1, 2]);
     assert_eq!(a[2].servers.stun_url, "stun.a:3478");
 
     let flags = served([("RemotingStunServer", json!("stun.a:3478")), ("CE_AppsConnection", json!(4 | 1))]);
-    let a = mirroring_attempts(&flags, phone, &NoRelay).await;
+    let a = mirroring_attempts(&flags, phone, &NoRelay, false).await;
     assert_eq!(a.iter().map(|a| a.transport).collect::<Vec<_>>(), vec![0, 2]);
 
     // From a STUN-only relay fetch instead of the served server.
@@ -46,7 +46,7 @@ async fn the_served_stun_server_adds_ice_stun_and_the_attempt_bits_filter_the_ra
         turn_expire_time: None,
     });
     let flags = served([("RemotingStunServer", json!("stun.a")), ("AAOWC43", json!(3400))]);
-    let a = mirroring_attempts(&flags, phone, &relay).await;
+    let a = mirroring_attempts(&flags, phone, &relay, false).await;
     assert_eq!(a[2].servers.stun_url, "relay-stun");
 }
 
@@ -67,19 +67,19 @@ async fn the_served_turn_experiment_adds_ice_stun_and_turn_and_ignores_the_attem
         ("RemotingStunServer", json!("stun.azure.com")),
         ("CE_AppsConnection", json!(1)),
     ]);
-    let a = mirroring_attempts(&flags, phone, &relay).await;
+    let a = mirroring_attempts(&flags, phone, &relay, false).await;
     assert_eq!(a.iter().map(|a| a.transport).collect::<Vec<_>>(), vec![0, 1, 2, 3]);
     assert_eq!(a[2].servers.stun_url, "stun.azure.com");
     assert_eq!((a[3].servers.stun_url.as_str(), a[3].servers.turn_url.as_str()), ("s1", "t1"));
 
     // Any other value is off.
     let flags = served([("AAOWC63", json!(3601))]);
-    assert_eq!(mirroring_attempts(&flags, phone, &relay).await.len(), 2);
+    assert_eq!(mirroring_attempts(&flags, phone, &relay, false).await.len(), 2);
 }
 
 #[tokio::test]
 async fn device_attempts_need_stun_and_turn() {
-    assert_eq!(device_attempts(&NoRelay).await.len(), 2);
+    assert_eq!(device_attempts(&NoRelay, false).await.len(), 2);
 
     let relay = Fixed(RelayServers {
         stun_urls: vec!["s1".into(), "s2".into()],
@@ -89,7 +89,7 @@ async fn device_attempts_need_stun_and_turn() {
         turn_expire_time: None,
     });
 
-    let a = device_attempts(&relay).await;
+    let a = device_attempts(&relay, false).await;
     assert_eq!(a.iter().map(|a| a.transport).collect::<Vec<_>>(), vec![0, 1, 2, 3]);
     assert_eq!(a[2].servers.turn_url, "", "IceStun drops TURN");
     assert_eq!((a[3].servers.stun_url.as_str(), a[3].servers.turn_url.as_str()), ("s1 s2", "t1 t2"));
@@ -105,18 +105,40 @@ async fn both_paths_pass_the_turn_url_unchanged() {
         turn_expire_time: None,
     });
 
-    let device = device_attempts(&relay).await;
+    let device = device_attempts(&relay, false).await;
     let turn = device.iter().find(|a| a.transport == device_transport::ICE_TURN).expect("an IceTurn attempt");
     assert_eq!(turn.servers.turn_url, " t1");
 
     let flags = served([("AAOWC63", json!(3600))]);
     let phone = PhoneRemoting { flags: remoting::ICE_ENABLED, contract_version: 3.99 };
-    let mirroring = mirroring_attempts(&flags, phone, &relay).await;
+    let mirroring = mirroring_attempts(&flags, phone, &relay, false).await;
     let turn = mirroring
         .iter()
         .find(|a| a.transport == mirroring_transport::ICE_STUN_AND_TURN)
         .expect("an IceStunAndTurn attempt");
     assert_eq!(turn.servers.turn_url, " t1");
+}
+
+#[tokio::test]
+async fn direct_only_skips_stun_and_turn_on_both_paths() {
+    struct PanicRelay;
+    #[async_trait]
+    impl RelaySource for PanicRelay {
+        async fn relay_servers(&self, _only_stun: bool) -> Result<RelayServers, RelayServersError> {
+            panic!("direct-only mode must not query CloudRelay STUN/TURN");
+        }
+    }
+
+    let device = device_attempts(&PanicRelay, true).await;
+    assert_eq!(device.iter().map(|a| a.transport).collect::<Vec<_>>(), vec![0, 1]);
+    assert!(device[0].first);
+
+    let flags =
+        served([("AAOWC63", json!(3600)), ("AAOWC43", json!(3400)), ("RemotingStunServer", json!("stun.azure.com"))]);
+    let phone = PhoneRemoting { flags: remoting::ICE_ENABLED, contract_version: 3.99 };
+    let mirroring = mirroring_attempts(&flags, phone, &PanicRelay, true).await;
+    assert_eq!(mirroring.iter().map(|a| a.transport).collect::<Vec<_>>(), vec![0, 1]);
+    assert!(mirroring[0].first);
 }
 
 #[test]

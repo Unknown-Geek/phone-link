@@ -580,6 +580,16 @@ impl Engine {
         AdbBridgeApi::new(self.adb_bridge.clone())
     }
 
+    /// Whether Nano skips Microsoft STUN/TURN servers and only attempts direct LAN and Tailscale paths.
+    pub fn nano_direct_only(&self) -> bool {
+        self.config.nano.is_direct_only()
+    }
+
+    /// Enables or disables direct-only Nano mode (takes effect on the next connection attempt).
+    pub fn set_nano_direct_only(&self, enabled: bool) {
+        self.config.nano.set_direct_only(enabled);
+    }
+
     /// This computer's device id, the selected phone, and whether that phone is connected.
     ///
     /// Before a start (or while the core is being rebuilt) every field is empty or `false`.

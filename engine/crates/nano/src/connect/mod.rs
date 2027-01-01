@@ -263,7 +263,12 @@ pub mod flag {
 /// The remote flags ([`flag`]) decide the STUN source and the filter.
 /// `IceStunAndTurn` passes the first `CloudRelay` TURN URL unchanged; the agent reaches its host over IPv4
 /// only ([`crate::contract::turn_address_usable`]).
-pub async fn mirroring_attempts(flags: &Flags, phone: PhoneRemoting, relay: &dyn RelaySource) -> Vec<Attempt> {
+pub async fn mirroring_attempts(
+    flags: &Flags,
+    phone: PhoneRemoting,
+    relay: &dyn RelaySource,
+    direct_only: bool,
+) -> Vec<Attempt> {
     if !phone.ice_supported() {
         let mut ip = Attempt::new(mirroring_transport::IP, ConnectionType::IpSrtp, IceServers::default());
         ip.multiple_connections = false;
@@ -275,6 +280,11 @@ pub async fn mirroring_attempts(flags: &Flags, phone: PhoneRemoting, relay: &dyn
         Attempt::new(mirroring_transport::IP, ConnectionType::IpSrtp, IceServers::default()),
         Attempt::new(mirroring_transport::ICE, ConnectionType::IceSrtp, IceServers::default()),
     ];
+
+    if direct_only {
+        attempts[0].first = true;
+        return attempts;
+    }
 
     let stun = if flags.int(&flag::STUN_FROM_CLOUD_RELAY) == flag::STUN_FROM_CLOUD_RELAY_ON {
         relay.relay_servers(true).await.map(|r| r.stun_urls.first().cloned())
@@ -344,7 +354,7 @@ where
     F: Fn(NanoConnection) -> Fut,
     Fut: Future<Output = Result<T, AttemptError>>,
 {
-    let attempts = mirroring_attempts(flags, phone, relay).await;
+    let attempts = mirroring_attempts(flags, phone, relay, config.is_direct_only()).await;
     let unrecovered = config.mirroring_unrecovered_close;
 
     race(attempts, handshake, hosts, config.attempt_timeout, |connection| {
@@ -442,11 +452,16 @@ pub async fn send_open_error(handle: &ContextHandle, trace: &TraceContext) {
 /// STUN and TURN URLs are space-joined, unchanged; `IceTurn` reaches the TURN host over IPv4 only
 /// ([`crate::contract::turn_address_usable`]). There is never a Wi-Fi Direct attempt (differs from Phone Link on
 /// Windows, which can add one): macOS has no public API to join a Wi-Fi Direct group.
-pub async fn device_attempts(relay: &dyn RelaySource) -> Vec<Attempt> {
+pub async fn device_attempts(relay: &dyn RelaySource, direct_only: bool) -> Vec<Attempt> {
     let mut attempts = vec![
         Attempt::new(device_transport::IP, ConnectionType::IpSrtp, IceServers::default()),
         Attempt::new(device_transport::ICE_LOCAL, ConnectionType::IceSrtp, IceServers::default()),
     ];
+
+    if direct_only {
+        attempts[0].first = true;
+        return attempts;
+    }
 
     match relay.relay_servers(false).await {
         Ok(r) if r.has_stun_and_turn() => {

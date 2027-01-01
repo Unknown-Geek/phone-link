@@ -4,6 +4,8 @@
 //! Defaults are the production values; tests shorten timers and
 //! point every endpoint at `127.0.0.1`.
 
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 use crate::constants::{self, Profile, ScopeFamily};
@@ -492,6 +494,19 @@ pub struct NanoConfig {
     /// Screen mirroring opens its connection over the device-connection path (when the phone also
     /// advertises it) instead of `/nanohandshake`.
     pub mirroring_over_device_connection: bool,
+    /// When `true`, skips Microsoft STUN/TURN servers so Nano only attempts direct LAN and Tailscale
+    /// host paths (`IpSrtp` / `IceLocal`). Shared across clones so toggles apply immediately.
+    pub direct_only: Arc<AtomicBool>,
+}
+
+impl NanoConfig {
+    pub fn is_direct_only(&self) -> bool {
+        self.direct_only.load(Ordering::Relaxed)
+    }
+
+    pub fn set_direct_only(&self, enabled: bool) {
+        self.direct_only.store(enabled, Ordering::Relaxed);
+    }
 }
 
 impl Default for NanoConfig {
@@ -505,6 +520,7 @@ impl Default for NanoConfig {
             named_streams_close_timeout: secs(10),
             mirroring_unrecovered_close: secs(45),
             mirroring_over_device_connection: false,
+            direct_only: Arc::new(AtomicBool::new(false)),
         }
     }
 }

@@ -274,6 +274,17 @@ struct EngineControllerTests {
         #expect(controller.phase == .selectingPhone)
     }
 
+    @Test func nanoDirectOnlyForwardsToEngine() {
+        let engine = FakeEngine()
+        let hub = EngineEventHub()
+        let controller = EngineController(engine: engine, hub: hub)
+
+        controller.setNanoDirectOnly(true)
+        #expect(controller.nanoDirectOnly())
+        controller.setNanoDirectOnly(false)
+        #expect(!controller.nanoDirectOnly())
+    }
+
     @Test func anUnlinkedPhoneAsksTheUserForAnotherOne() async {
         let engine = FakeEngine()
         let hub = EngineEventHub()
@@ -384,6 +395,7 @@ private final class FakeEngine: EngineProtocol, Sendable {
         var responses: [String] = []
         var webSignInCompletions = 0
         var webSignInCancels = 0
+        var nanoDirectOnly = false
     }
 
     let gate = StartGate()
@@ -421,6 +433,14 @@ private final class FakeEngine: EngineProtocol, Sendable {
 
     func refresh() throws {
         calls.withLock { $0.refreshes += 1 }
+    }
+
+    func nanoDirectOnly() -> Bool {
+        calls.withLock { $0.nanoDirectOnly }
+    }
+
+    func setNanoDirectOnly(enabled: Bool) {
+        calls.withLock { $0.nanoDirectOnly = enabled }
     }
 
     func connectionHealth() -> ConnectionHealthSnapshot {

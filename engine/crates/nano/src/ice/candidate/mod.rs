@@ -182,6 +182,13 @@ pub fn local_preference(interface_index: u32) -> u16 {
     65_535u32.saturating_sub(interface_index) as u16
 }
 
+/// The local preference of a host candidate: Tailscale tunnel addresses stay below physical LAN
+/// interfaces so direct Wi-Fi wins nomination and survives `MAX_PAIRS` truncation.
+pub fn host_local_preference(ip: IpAddr, interface_index: u32) -> u16 {
+    let pref = local_preference(interface_index);
+    if is_tailscale(ip) { pref / 4 } else { pref }
+}
+
 /// `a.b.c.d:port` or `[v6]:port` (no zone).
 pub fn format_address(address: SocketAddr) -> String {
     match address {

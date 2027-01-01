@@ -968,11 +968,12 @@ impl DeviceConnections {
         let run = async {
             // The phone's Initialize ack has its own bound; the device-connection timeout starts
             // after it and covers the Nano connection through the open `DeviceConnection` channel.
+            let direct_only = self.config.is_direct_only();
             let preference = transport_preference::for_partner(handle);
             initialize_context(handle, preference, self.config.initialize_ack_timeout, &trace).await?;
 
             let connect = async {
-                let attempts = device_attempts(self.relay.as_ref()).await;
+                let attempts = device_attempts(self.relay.as_ref(), direct_only).await;
                 debug!(attempt_count = attempts.len(), "device connection race");
                 let exchange = Arc::new(ContextExchange { handle: handle.clone() });
                 let partner = handle.partner.clone();

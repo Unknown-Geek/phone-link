@@ -218,3 +218,28 @@ fn pair_priorities() {
     assert_eq!(pair_priority(10, 20), (1 << 32) * 10 + 40);
     assert_eq!(pair_priority(20, 10), (1 << 32) * 10 + 40 + 1);
 }
+
+#[test]
+fn tailscale_host_is_kept_deprioritized_and_skips_stun_turn() {
+    let t0 = Instant::now();
+    let stun_server: SocketAddr = "198.51.100.1:3478".parse().unwrap();
+    let turn_server: SocketAddr = "198.51.100.2:3478".parse().unwrap();
+    let turn = TurnServer { address: turn_server, username: "u".into(), password: "p".into() };
+    let bases = vec![
+        Base { address: "100.64.1.2:5000".parse().unwrap(), interface_index: 1 },
+        Base { address: "192.168.1.20:5000".parse().unwrap(), interface_index: 10 },
+    ];
+    let mut a = IceAgent::new(t0, bases, IceConfig { stun: vec![stun_server], turn: Some(turn), relay_only: false });
+
+    let mut transmits = Vec::new();
+    while let Some(t) = a.poll_transmit() {
+        transmits.push(t);
+    }
+    assert_eq!(transmits.len(), 2);
+    assert!(transmits.iter().all(|t| t.base == 1));
+
+    let candidates = a.local_description().candidates;
+    let ts = candidates.iter().find(|c| c.transport_address.ip().to_string() == "100.64.1.2").unwrap();
+    let lan = candidates.iter().find(|c| c.transport_address.ip().to_string() == "192.168.1.20").unwrap();
+    assert!(lan.priority > ts.priority);
+}
