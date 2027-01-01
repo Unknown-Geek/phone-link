@@ -33,6 +33,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let mediaControls: MediaControlsModel
     let hotspot: HotspotModel
     let connectedCamera: ConnectedCameraModel
+    let earbuds: EarbudSwitcherModel
     let pairing: PairingModel
     let phoneApps: PhoneAppsModel
     let mirroring: ScreenMirroringModel
@@ -141,6 +142,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             activator: CameraExtensionActivator(),
             camera: edges.phoneCamera
         )
+        earbuds = EarbudSwitcherModel(switcher: BluetoothEarbudSwitcher())
         pairing = PairingModel(api: controller.pairing, hub: hub)
         let phoneApps = PhoneAppsModel(api: controller.phoneApps, hub: hub)
         self.phoneApps = phoneApps
@@ -197,6 +199,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
 
         connectedCamera.presentControlWindow = { [weak self] shown in self?.showCameraWindow(shown) }
+        earbuds.presentFailure = { [weak self] failure in self?.showFailure(failure) }
         callControl.presentPopup = { [weak self] shown in self?.showIncomingCallPanel(shown) }
         callControl.presentCallWindow = { [weak self] shown in self?.showCallWindow(shown) }
         callControl.canMessage = { [weak self] in self?.messages.isGated == false }
@@ -260,6 +263,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             .environment(mediaControls)
             .environment(hotspot)
             .environment(connectedCamera)
+            .environment(earbuds)
             .environment(pairing)
             .environment(phoneApps)
             .environment(mirroring)
@@ -306,7 +310,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
         }
 
+        let dndGate = PhoneDndSilenceGate(snapshot: deviceStatus.phoneDndSnapshot)
+        edges.notifier.shouldSuppressPost = { dndGate.isSilencing }
         edges.notifier.activate()
+        earbuds.refresh()
         registerShortcuts()
         observeSystemEvents()
         observeWindows()
@@ -322,6 +329,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidBecomeActive(_ notification: Notification) {
         controller.setForeground(true)
+        earbuds.refresh()
     }
 
     func applicationDidResignActive(_ notification: Notification) {
@@ -670,6 +678,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func showLinkRingPanel() {
         linkRingAnchor = NSEvent.mouseLocation
+        earbuds.refresh()
         let panel: LinkRingPanel
         if let existing = linkRingPanel {
             panel = existing

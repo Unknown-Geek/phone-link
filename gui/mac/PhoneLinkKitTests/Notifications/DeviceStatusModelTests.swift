@@ -378,6 +378,36 @@ import PhoneLinkEngine
         await model.presentation?.value
         #expect(api.stops == 1)
     }
+
+    @Test func theFollowDndSnapshotIsOnOnlyWhileLiveDndIsReportedOn() {
+        start(makeStatus(dnd: DndControlState(shown: .status(status: 1, on: true), enabled: true)))
+        #expect(model.phoneDndSnapshot.isActive)
+
+        start(makeStatus(live: false, dnd: DndControlState(shown: .status(status: 1, on: true), enabled: true)))
+        #expect(!model.phoneDndSnapshot.isActive)
+
+        start(makeStatus(dnd: DndControlState(shown: .status(status: 1, on: false), enabled: true)))
+        #expect(!model.phoneDndSnapshot.isActive)
+
+        start(makeStatus(dnd: DndControlState(shown: .unknown, enabled: false)))
+        #expect(!model.phoneDndSnapshot.isActive)
+
+        start(makeStatus(dnd: DndControlState(shown: .turningOn, enabled: false)))
+        #expect(!model.phoneDndSnapshot.isActive)
+
+        start(makeStatus(dnd: DndControlState(shown: .turningOff, enabled: false)))
+        #expect(!model.phoneDndSnapshot.isActive)
+
+        start(makeStatus(dnd: nil))
+        #expect(!model.phoneDndSnapshot.isActive)
+
+        start(makeStatus(dnd: DndControlState(shown: .status(status: 1, on: true), enabled: true)))
+        #expect(model.phoneDndSnapshot.isActive)
+        api.update { $0.status = .failure(.NotStarted) }
+        hub.post(.accountRemoved)
+        #expect(model.status == nil)
+        #expect(!model.phoneDndSnapshot.isActive)
+    }
 }
 
 // MARK: - Fixtures

@@ -8,6 +8,41 @@ import UserNotifications
 
 private let logger = AppLog(category: "edges")
 
+/// Whether the phone's Do Not Disturb is on as last read by `DeviceStatusModel`, readable from the
+/// engine's posting thread.
+public final class PhoneDndSnapshot: @unchecked Sendable {
+    private let active = OSAllocatedUnfairLock(initialState: false)
+
+    public init() {}
+
+    public var isActive: Bool {
+        active.withLock { $0 }
+    }
+
+    public func update(_ isActive: Bool) {
+        active.withLock { $0 = isActive }
+    }
+}
+
+/// Decides whether a system notification is dropped: the preference in Settings›Notifications is on
+/// and the phone reports Do Not Disturb on, both read without touching the main actor.
+public final class PhoneDndSilenceGate: @unchecked Sendable {
+    private let defaults: UserDefaults
+    private let snapshot: PhoneDndSnapshot
+
+    public init(snapshot: PhoneDndSnapshot, defaults: UserDefaults = .standard) {
+        self.snapshot = snapshot
+        self.defaults = defaults
+    }
+
+    public var isSilencing: Bool {
+        UserNotifier.shouldSuppress(
+            silenceDuringPhoneDnd: defaults.bool(forKey: PreferenceKeys.silenceNotificationsDuringPhoneDnd),
+            phoneDndActive: snapshot.isActive
+        )
+    }
+}
+
 /// The engine's `SystemNotifier` over `UNUserNotificationCenter`: the presentation on macOS. The
 /// engine decides whether and what to post; this class presents it and reports back what the user
 /// did with it.
@@ -19,6 +54,8 @@ private let logger = AppLog(category: "edges")
 public final class UserNotifier: NSObject, SystemNotifier, UNUserNotificationCenterDelegate, @unchecked Sendable {
     private struct State {
         var responseHandler: (@Sendable (String, [String: String], NotificationResponse) -> Void)?
+        /// Dropped before reaching the center while it returns `true`.
+        var shouldSuppressPost: (@Sendable () -> Bool)?
         /// The registered categories by identifier.
         var categories: [String: UNNotificationCategory] = [:]
     }
@@ -35,6 +72,20 @@ public final class UserNotifier: NSObject, SystemNotifier, UNUserNotificationCen
     public var responseHandler: (@Sendable (String, [String: String], NotificationResponse) -> Void)? {
         get { state.withLockUnchecked { $0.responseHandler } }
         set { state.withLockUnchecked { $0.responseHandler = newValue } }
+    }
+
+    /// When it returns `true`, `post` returns without reaching the notification center: the user
+    /// follows the phone's Do Not Disturb, so no macOS banner or sound fires. The engine still
+    /// updates the in-app list and badge from its own events.
+    public var shouldSuppressPost: (@Sendable () -> Bool)? {
+        get { state.withLockUnchecked { $0.shouldSuppressPost } }
+        set { state.withLockUnchecked { $0.shouldSuppressPost = newValue } }
+    }
+
+    /// Whether a post is dropped: only when the user asked to follow the phone's Do Not Disturb and
+    /// the phone reports it on.
+    public static func shouldSuppress(silenceDuringPhoneDnd: Bool, phoneDndActive: Bool) -> Bool {
+        silenceDuringPhoneDnd && phoneDndActive
     }
 
     /// Becomes the UNUserNotificationCenter delegate and asks for authorization (alert, sound, badge).
@@ -55,6 +106,12 @@ public final class UserNotifier: NSObject, SystemNotifier, UNUserNotificationCen
     // MARK: - SystemNotifier
 
     public func post(notification: SystemNotification) throws {
+        let suppress = state.withLockUnchecked { $0.shouldSuppressPost }
+        if suppress?() == true {
+            logger.debug("notification not posted while following the phone's Do Not Disturb")
+            return
+        }
+
         let content = UNMutableNotificationContent()
         content.title = notification.title
         content.subtitle = notification.subtitle ?? ""

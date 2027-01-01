@@ -14,6 +14,9 @@ typealias DeviceStatusAlertPresenter = @MainActor (DeviceStatusAlert) async -> B
 public final class DeviceStatusModel {
     /// The selected phone's status; `nil` until the engine has started.
     public private(set) var status: PhoneStatus?
+    /// Whether the phone reports Do Not Disturb on while live, for the notification posting edge off
+    /// the main actor.
+    public let phoneDndSnapshot = PhoneDndSnapshot()
 
     /// Alerts waiting for the one on screen (alerts are modal, so they come one at a time).
     @ObservationIgnored private var queue: [DeviceStatusAlert] = []
@@ -82,6 +85,13 @@ public final class DeviceStatusModel {
         } catch {
             logger.error("phone status not read: \(error: error)")
         }
+        let dndActive: Bool
+        if let status, status.live, let control = status.doNotDisturb, case let .status(_, on) = control.shown {
+            dndActive = on
+        } else {
+            dndActive = false
+        }
+        phoneDndSnapshot.update(dndActive)
     }
 
     private func handle(_ event: EngineEvent) {

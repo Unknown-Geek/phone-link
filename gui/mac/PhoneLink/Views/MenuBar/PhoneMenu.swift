@@ -74,6 +74,8 @@ private struct PhoneStatusItems: View {
     @Environment(FileTransferModel.self) private var files
     @Environment(AppNavigator.self) private var navigator
     @Environment(ScreenMirroringModel.self) private var mirroring
+    @Environment(ConnectedCameraModel.self) private var camera
+    @Environment(EarbudSwitcherModel.self) private var earbuds
 
     var body: some View {
         Text(header)
@@ -108,6 +110,8 @@ private struct PhoneStatusItems: View {
             files: files,
             navigator: navigator,
             mirroring: mirroring,
+            camera: camera,
+            earbuds: earbuds,
             media: media,
             separatesFirstGroup: true
         )
@@ -136,13 +140,15 @@ struct PhoneControlGroups: View {
     let files: FileTransferModel
     let navigator: AppNavigator
     let mirroring: ScreenMirroringModel
+    let camera: ConnectedCameraModel
+    let earbuds: EarbudSwitcherModel
     let media: MediaControlsModel
     let separatesFirstGroup: Bool
 
     var body: some View {
         let modes = deviceStatus.doNotDisturb != nil || deviceStatus.ringer != nil
         let reach = hotspot.item != nil || deviceStatus.ringMyPhone != nil
-        let handoff = files.canSend || mirroring.isOffered
+        let handoff = files.canSend || mirroring.isOffered || camera.tile != nil || earbuds.tile != nil
 
         if modes {
             if separatesFirstGroup {
@@ -163,6 +169,8 @@ struct PhoneControlGroups: View {
             }
             SendFilesItem(files: files, navigator: navigator)
             PhoneScreenItem(mirroring: mirroring)
+            WebcamItem(camera: camera)
+            EarbudItem(earbuds: earbuds)
         }
 
         // Media opens with its own separator.
@@ -172,7 +180,8 @@ struct PhoneControlGroups: View {
     /// Any group shows.
     var showsAnything: Bool {
         deviceStatus.doNotDisturb != nil || deviceStatus.ringer != nil || hotspot.item != nil
-            || deviceStatus.ringMyPhone != nil || files.canSend || mirroring.isOffered || (media.isShown && media.selected != nil)
+            || deviceStatus.ringMyPhone != nil || files.canSend || mirroring.isOffered || camera.tile != nil
+            || earbuds.tile != nil || (media.isShown && media.selected != nil)
     }
 }
 
@@ -247,6 +256,47 @@ private struct PhoneScreenItem: View {
             } label: {
                 Label("Open Phone Screen", systemImage: "iphone")
             }
+        }
+    }
+}
+
+/// The virtual webcam: opens its control window while the camera is in use, otherwise turns
+/// "Use as a camera" on or off; nothing while the phone cannot be a camera.
+private struct WebcamItem: View {
+    let camera: ConnectedCameraModel
+
+    var body: some View {
+        if let tile = camera.tile {
+            Button {
+                camera.toggleCamera()
+            } label: {
+                Label(tile.title, systemImage: tile.symbol)
+                if let state = tile.state {
+                    Text(state)
+                }
+            }
+            .disabled(!tile.isEnabled)
+        }
+    }
+}
+
+/// The primary earbuds: pull them to this Mac or release them back to the phone; nothing until
+/// earbuds are chosen in Settings.
+private struct EarbudItem: View {
+    let earbuds: EarbudSwitcherModel
+
+    var body: some View {
+        if let tile = earbuds.tile {
+            Toggle(isOn: Binding(
+                get: { tile.isOn },
+                set: { _ in earbuds.toggle() }
+            )) {
+                Label(tile.title, systemImage: tile.symbol)
+                if let state = tile.state {
+                    Text(state)
+                }
+            }
+            .disabled(!tile.isEnabled)
         }
     }
 }

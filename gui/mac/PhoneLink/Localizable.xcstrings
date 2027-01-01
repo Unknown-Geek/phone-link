@@ -1454,6 +1454,16 @@
         }
       }
     },
+    "Bluetooth Earbuds" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "블루투스 이어버드"
+          }
+        }
+      }
+    },
     "Bluetooth Is Off on This Mac" : {
       "localizations" : {
         "ko" : {
@@ -2045,6 +2055,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "“%@” 파일을 열 앱을 선택해 주세요."
+          }
+        }
+      }
+    },
+    "Choose earbuds in Settings." : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "설정에서 이어버드를 선택해 주세요."
           }
         }
       }
@@ -3309,6 +3329,16 @@
         }
       }
     },
+    "Couldn't Switch Earbuds" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이어버드를 전환하지 못했어요"
+          }
+        }
+      }
+    },
     "Couldn't Turn Off Do Not Disturb" : {
       "localizations" : {
         "ko" : {
@@ -3797,6 +3827,16 @@
         }
       }
     },
+    "Earbuds" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이어버드"
+          }
+        }
+      }
+    },
     "Effect" : {
       "localizations" : {
         "ko" : {
@@ -3863,6 +3903,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@에 표시된 코드를 입력해 주세요."
+          }
+        }
+      }
+    },
+    "Error" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "오류"
           }
         }
       }
@@ -5327,6 +5377,26 @@
         }
       }
     },
+    "None" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "없음"
+          }
+        }
+      }
+    },
+    "Not Available" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "사용할 수 없음"
+          }
+        }
+      }
+    },
     "Not Delivered" : {
       "localizations" : {
         "ko" : {
@@ -6001,6 +6071,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "새 휴대폰 페어링…"
+          }
+        }
+      }
+    },
+    "Pair earbuds in System Settings › Bluetooth first." : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "먼저 시스템 설정 › Bluetooth에서 이어버드를 페어링해 주세요."
           }
         }
       }
@@ -6702,6 +6782,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "이전 트랙"
+          }
+        }
+      }
+    },
+    "Primary Earbuds" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "기본 이어버드"
           }
         }
       }
@@ -8007,6 +8097,16 @@
         }
       }
     },
+    "Silence notifications during phone Do Not Disturb" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "휴대폰 방해 금지 모드일 때 알림 소리 끄기"
+          }
+        }
+      }
+    },
     "Silent" : {
       "comment" : "Ringer mode",
       "localizations" : {
@@ -8221,6 +8321,16 @@
         }
       }
     },
+    "Streaming" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "스트리밍 중"
+          }
+        }
+      }
+    },
     "Streaming Paused" : {
       "localizations" : {
         "ko" : {
@@ -8412,6 +8522,16 @@
         }
       }
     },
+    "The Earbuds control connects your chosen earbuds to this Mac or releases them back to your phone." : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이어버드 제어로 선택한 이어버드를 이 Mac에 연결하거나 휴대폰으로 다시 넘길 수 있어요."
+          }
+        }
+      }
+    },
     "The call has ended." : {
       "localizations" : {
         "ko" : {
@@ -8538,6 +8658,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "다운로드한 업데이트가 Phone Link의 검사를 통과하지 못해 설치하지 않았습니다."
+          }
+        }
+      }
+    },
+    "The earbuds didn't respond. Try again." : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이어버드가 응답하지 않았어요. 다시 시도해 주세요."
           }
         }
       }
@@ -8842,6 +8972,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "이 Mac이 Bluetooth로 휴대폰과 연결되어 있지 않아요."
+          }
+        }
+      }
+    },
+    "This Mac no longer has that earbud paired." : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 Mac에 해당 이어버드가 더 이상 페어링되어 있지 않아요."
           }
         }
       }
@@ -10024,6 +10164,16 @@
         }
       }
     },
+    "Waiting for Phone" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "휴대폰을 기다리는 중"
+          }
+        }
+      }
+    },
     "Waiting for Your Phone…" : {
       "localizations" : {
         "ko" : {
@@ -10140,6 +10290,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "휴대폰에서 미디어가 열려 있는 동안에는 키보드의 재생, 일시 정지, 건너뛰기 키와 제어 센터의 지금 재생 중이 이 Mac의 앱 대신 휴대폰을 제어해요."
+          }
+        }
+      }
+    },
+    "While your phone's Do Not Disturb is on, notifications still appear in Phone Link, but macOS banners and sounds stay off." : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "휴대폰의 방해 금지 모드가 켜져 있는 동안 알림은 Phone Link에 계속 표시되지만 macOS 배너와 소리는 꺼져요."
           }
         }
       }

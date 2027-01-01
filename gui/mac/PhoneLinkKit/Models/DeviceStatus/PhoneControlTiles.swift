@@ -5,7 +5,7 @@ import PhoneLinkEngine
 /// the state stays readable at a glance ("Ringer" / "Vibrate").
 public struct PhoneControlTile: Equatable, Identifiable, Sendable {
     public enum Kind: Sendable {
-        case doNotDisturb, ringer, findPhone, hotspot, sendFiles, phoneScreen, clipboard
+        case doNotDisturb, ringer, findPhone, hotspot, sendFiles, phoneScreen, camera, earbuds, clipboard
     }
 
     public let id: Kind
@@ -165,6 +165,58 @@ extension HotspotModel {
             PhoneControlTile(.hotspot, String(localized: "Hotspot"), state: String(localized: "Connected"), symbol: "personalhotspot", isOn: true)
         case let .working(work):
             PhoneControlTile(.hotspot, String(localized: "Hotspot"), state: work.state, symbol: "personalhotspot", isBusy: true, isEnabled: false)
+        }
+    }
+}
+
+extension ConnectedCameraModel {
+    /// The virtual webcam tile: active while the phone streams to this Mac, on when "Use as a
+    /// camera" is on and the phone is idle; `nil` while the phone cannot be a camera.
+    public var tile: PhoneControlTile? {
+        guard let status, status.supported else { return nil }
+        let title = String(localized: "Virtual Webcam")
+        let symbol = "web.camera"
+        guard status.macAvailable else {
+            return PhoneControlTile(.camera, title, state: String(localized: "Off", comment: "Control state"), symbol: symbol, isEnabled: false)
+        }
+
+        switch status.state {
+        case .streaming:
+            return PhoneControlTile(.camera, title, state: String(localized: "Streaming"), symbol: symbol, isOn: true)
+        case .paused:
+            return PhoneControlTile(.camera, title, state: String(localized: "Paused", comment: "The phone camera's feed"), symbol: symbol, isOn: true)
+        case .connecting:
+            return PhoneControlTile(.camera, title, state: String(localized: "Connecting…"), symbol: symbol, isBusy: true, isEnabled: false)
+        case .startStreamNotification:
+            return PhoneControlTile(.camera, title, state: String(localized: "Waiting for Phone"), symbol: symbol)
+        case .error, .terminalError:
+            return PhoneControlTile(.camera, title, state: String(localized: "Error"), symbol: symbol)
+        case .registered, .unregistered:
+            let on = status.cameraEnabled
+            return PhoneControlTile(
+                .camera,
+                title,
+                state: on ? String(localized: "On", comment: "Control state") : String(localized: "Off", comment: "Control state"),
+                symbol: symbol,
+                isOn: on
+            )
+        }
+    }
+
+    /// What a click on the webcam tile does: opens the camera control window while the phone's
+    /// camera is in use; otherwise turns "Use as a camera" on or off.
+    public func toggleCamera() {
+        guard let status, status.supported else { return }
+        switch status.state {
+        case .connecting, .streaming, .paused, .startStreamNotification, .error, .terminalError:
+            presentControlWindow?(true)
+        case .registered, .unregistered:
+            guard !status.controlWindow else {
+                presentControlWindow?(true)
+                return
+            }
+            guard status.macAvailable else { return }
+            cameraEnabled = !status.cameraEnabled
         }
     }
 }

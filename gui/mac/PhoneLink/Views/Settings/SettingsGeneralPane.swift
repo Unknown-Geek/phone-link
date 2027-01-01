@@ -11,6 +11,7 @@ struct SettingsGeneralPane: View {
     @Environment(EngineController.self) private var controller
     @Environment(WallpaperModel.self) private var wallpaper
     @Environment(ClipboardShelfModel.self) private var clipboardShelf
+    @Environment(EarbudSwitcherModel.self) private var earbuds
     @AppStorage(PreferenceKeys.showMenuBarExtra) private var showMenuBarExtra = true
     @AppStorage(PreferenceKeys.showWindowAtLaunch) private var showWindowAtLaunch = true
     @AppStorage(PreferenceKeys.clipboardShelfShortcut) private var clipboardShelfShortcut = GlobalShortcut.clipboardShelfDefault.rawValue
@@ -117,6 +118,27 @@ struct SettingsGeneralPane: View {
                 Text("Opens the Link Ring at the pointer.")
             }
             Section {
+                if earbuds.bluetoothOn {
+                    Picker("Primary Earbuds", selection: primaryEarbud) {
+                        Text("None").tag(String?.none)
+                        ForEach(earbuds.devices) { device in
+                            Text(device.name).tag(Optional(device.address))
+                        }
+                    }
+                    if earbuds.devices.isEmpty {
+                        Text("Pair earbuds in System Settings › Bluetooth first.")
+                    } else if earbuds.primaryAddress != nil && earbuds.primaryDevice == nil {
+                        Text("This Mac no longer has that earbud paired.")
+                    }
+                } else {
+                    Text("Turn on Bluetooth on this Mac and try again.")
+                }
+            } header: {
+                Text("Bluetooth Earbuds")
+            } footer: {
+                Text("The Earbuds control connects your chosen earbuds to this Mac or releases them back to your phone.")
+            }
+            Section {
                 Toggle(isOn: $wallpaper.usesAsBackground) {
                     Text("Use phone wallpaper as sidebar background")
                     if wallpaper.transparencyReduced {
@@ -135,6 +157,7 @@ struct SettingsGeneralPane: View {
             loginItem = SMAppService.mainApp.status
             model.reload()
             clipboardShelf.reloadSettings()
+            earbuds.refresh()
         }
         // Back from approving the login item in System Settings.
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
@@ -175,5 +198,12 @@ struct SettingsGeneralPane: View {
 
     private var loginItemFailurePresented: Binding<Bool> {
         Binding(get: { loginItemFailure != nil }, set: { if !$0 { loginItemFailure = nil } })
+    }
+
+    private var primaryEarbud: Binding<String?> {
+        Binding(
+            get: { earbuds.primaryAddress },
+            set: { earbuds.setPrimary($0) }
+        )
     }
 }

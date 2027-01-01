@@ -28,4 +28,10 @@ public enum PreferenceKeys {
     public static let clipboardShelfShortcut = "clipboardShelfShortcut"
     /// The global shortcut that opens the Link Ring (`GlobalShortcut` raw value, or `none`).
     public static let linkRingShortcut = "linkRingShortcut"
+    /// The Bluetooth MAC address of the earbuds or headset the Earbuds tile pulls to this Mac and
+    /// releases back to the phone.
+    public static let primaryEarbudAddress = "primaryEarbudAddress"
+    /// Whether system banners and sounds are skipped while the phone's Do Not Disturb is on (default
+    /// off). The in-app list and badge always update.
+    public static let silenceNotificationsDuringPhoneDnd = "silenceNotificationsDuringPhoneDnd"
 }

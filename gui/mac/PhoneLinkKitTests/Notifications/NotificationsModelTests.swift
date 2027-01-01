@@ -32,6 +32,18 @@ import PhoneLinkEngine
         #expect(model.badgeCount == 2)
     }
 
+    @Test func theListAndBadgeStillUpdateWhileBannersAreSuppressedForPhoneDnd() {
+        let notifier = UserNotifier()
+        notifier.shouldSuppressPost = { UserNotifier.shouldSuppress(silenceDuringPhoneDnd: true, phoneDndActive: true) }
+        #expect(notifier.shouldSuppressPost?() == true)
+
+        start([kakao, gmail])
+
+        #expect(model.content == .list)
+        #expect(model.notifications.map(\.key) == ["kakao", "gmail"])
+        #expect(model.badgeCount == 2)
+    }
+
     @Test func beforeTheEngineStartsThereIsNothingToShowAndNoFailure() {
         hub.postStarted()
         #expect(model.state == nil)

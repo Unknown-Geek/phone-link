@@ -6,6 +6,7 @@ import SwiftUI
 struct SettingsNotificationsPane: View {
     @Environment(SettingsModel.self) private var model
     @Environment(EngineController.self) private var controller
+    @AppStorage(PreferenceKeys.silenceNotificationsDuringPhoneDnd) private var silenceDuringPhoneDnd = false
 
     var body: some View {
         @Bindable var model = model
@@ -20,6 +21,12 @@ struct SettingsNotificationsPane: View {
                     .disabled(!model.showsPhoneNotifications)
             }
             .disabled(!model.isAvailable)
+            Section {
+                Toggle(isOn: $silenceDuringPhoneDnd) {
+                    Text("Silence notifications during phone Do Not Disturb")
+                    Text("While your phone's Do Not Disturb is on, notifications still appear in Phone Link, but macOS banners and sounds stay off.")
+                }
+            }
             if let state = model.notificationsState {
                 // Per-app settings apply only while the phone reports its apps.
                 if state.appListSupported {

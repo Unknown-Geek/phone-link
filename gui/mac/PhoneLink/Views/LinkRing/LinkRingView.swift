@@ -590,6 +590,7 @@ private struct LinkRingNotificationsCard: View {
 private struct LinkRingQuickActionsCard: View {
     @Environment(ScreenMirroringModel.self) private var mirroring
     @Environment(ConnectedCameraModel.self) private var camera
+    @Environment(EarbudSwitcherModel.self) private var earbuds
     @Environment(MediaControlsModel.self) private var media
 
     var body: some View {
@@ -599,10 +600,18 @@ private struct LinkRingQuickActionsCard: View {
                     Label("Phone Screen", systemImage: "iphone")
                 }
                 .disabled(!mirroring.isOffered && !phoneScreenActive)
-                Toggle(isOn: webcamOn) {
-                    Label("Virtual Webcam", systemImage: "web.camera")
+                if let tile = camera.tile {
+                    Toggle(isOn: webcamOn) {
+                        Label(tile.title, systemImage: tile.symbol)
+                    }
+                    .disabled(!tile.isEnabled)
                 }
-                .disabled(!camera.showsSetting)
+                if let tile = earbuds.tile {
+                    Toggle(isOn: earbudOn) {
+                        Label(tile.title, systemImage: tile.symbol)
+                    }
+                    .disabled(!tile.isEnabled)
+                }
                 Button {
                     media.playPause()
                 } label: {
@@ -653,8 +662,15 @@ private struct LinkRingQuickActionsCard: View {
 
     private var webcamOn: Binding<Bool> {
         Binding(
-            get: { camera.cameraEnabled },
-            set: { camera.cameraEnabled = $0 }
+            get: { camera.tile?.isOn ?? false },
+            set: { _ in camera.toggleCamera() }
+        )
+    }
+
+    private var earbudOn: Binding<Bool> {
+        Binding(
+            get: { earbuds.tile?.isOn ?? false },
+            set: { _ in earbuds.toggle() }
         )
     }
 }
