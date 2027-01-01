@@ -54,11 +54,6 @@ pub mod device_transport {
 
 /// `cs_initialize_message.transport_preference` flags.
 pub mod transport_preference {
-    pub const IP: i32 = 1;
-    pub const ICE_LOCAL: i32 = 2;
-    pub const ICE_STUN: i32 = 4;
-    pub const ICE_TURN: i32 = 8;
-
     /// Always sends `0` for `transport_preference`.
     ///
     /// Stock Android Link to Windows acknowledges `CsInitializeMessage` and `CsConnectionInfo`
