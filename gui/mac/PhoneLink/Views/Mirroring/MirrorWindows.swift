@@ -220,12 +220,11 @@ final class MirrorWindowController: NSWindowController, NSWindowDelegate {
         if promoted {
             NSApp.setActivationPolicy(.regular)
         }
-        window.orderFrontRegardless()
         window.makeKeyAndOrderFront(nil)
         NSApp.activate()
         if promoted {
             DispatchQueue.main.async {
-                window.orderFrontRegardless()
+                guard window.isVisible else { return }
                 window.makeKeyAndOrderFront(nil)
                 NSApp.activate()
             }

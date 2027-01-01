@@ -783,12 +783,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if promoted {
             NSApp.setActivationPolicy(.regular)
         }
-        window.orderFrontRegardless()
         window.makeKeyAndOrderFront(nil)
         NSApp.activate()
         if promoted {
             DispatchQueue.main.async {
-                window.orderFrontRegardless()
+                guard window.isVisible else { return }
                 window.makeKeyAndOrderFront(nil)
                 NSApp.activate()
             }
