@@ -128,7 +128,9 @@ which run offline.
 
 ## Support
 
-If you find this fork useful, you can support its development on [Buy Me a Coffee](https://buymeacoffee.com/shravanpandala).
+If you find this fork useful, you can support its development:
+
+<a href="https://buymeacoffee.com/shravanpandala"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me A Coffee" height="41"></a>
 
 ## Credits
 
