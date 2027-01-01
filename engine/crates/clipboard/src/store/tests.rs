@@ -50,3 +50,41 @@ fn capability_list() {
     assert_eq!(with_clipboard_capability(&with, false), base);
     assert_eq!(with_clipboard_capability(&with, true), with, "never twice");
 }
+
+#[test]
+fn upgrades_v2_database_with_clip_history() {
+    let dir = tempfile::tempdir().unwrap();
+    let db_path = dir.path().join("clipboard.sqlite3");
+    {
+        let conn = rusqlite::Connection::open(&db_path).unwrap();
+        conn.execute_batch(
+            "CREATE TABLE setting (name TEXT NOT NULL PRIMARY KEY, value INTEGER NOT NULL);
+             INSERT INTO setting (name, value) VALUES ('global_switch', 0), ('history_enabled', 1), ('history_limit', 100), ('exclude_otp_codes', 1);
+             CREATE TABLE clip_history (id INTEGER PRIMARY KEY AUTOINCREMENT, text_content TEXT);
+             PRAGMA user_version = 2;",
+        )
+        .unwrap();
+    }
+
+    let location = StoreLocation::Directory(dir.path().to_path_buf());
+    let store = ClipboardStore::open(&location).unwrap();
+    assert!(!store.global_switch().unwrap(), "existing global_switch must survive cleanup");
+
+    let conn = rusqlite::Connection::open(&db_path).unwrap();
+    let version: u32 = conn.pragma_query_value(None, "user_version", |r| r.get(0)).unwrap();
+    assert_eq!(version, 3);
+    let clip_history_exists: i64 = conn
+        .query_row("SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'clip_history'", [], |r| {
+            r.get(0)
+        })
+        .unwrap();
+    assert_eq!(clip_history_exists, 0);
+    let remaining_settings: Vec<String> = conn
+        .prepare("SELECT name FROM setting ORDER BY name")
+        .unwrap()
+        .query_map([], |r| r.get(0))
+        .unwrap()
+        .collect::<Result<_, _>>()
+        .unwrap();
+    assert_eq!(remaining_settings, vec!["global_switch"]);
+}

@@ -4,12 +4,17 @@ CREATE TABLE phone_switch (
         phone TEXT NOT NULL PRIMARY KEY,
         enabled INTEGER NOT NULL
     );
-== global clipboard: 1 migrations
+== global clipboard: 3 migrations
 -- 0
 CREATE TABLE setting (
         name TEXT NOT NULL PRIMARY KEY,
         value INTEGER NOT NULL
     );
+-- 1
+SELECT 1;
+-- 2
+DROP TABLE IF EXISTS clip_history;
+     DELETE FROM setting WHERE name IN ('history_enabled', 'history_limit', 'exclude_otp_codes');
 == phone clipboard: 1 migrations
 -- 0
 CREATE TABLE phone_setting (

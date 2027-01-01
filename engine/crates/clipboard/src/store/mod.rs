@@ -25,10 +25,16 @@ pub const CAPABILITY: &str = "CLIPBOARD";
 
 pub const FEATURE: &str = "clipboard";
 
-pub const GLOBAL_MIGRATIONS: &[&str] = &["CREATE TABLE setting (
+pub const GLOBAL_MIGRATIONS: &[&str] = &[
+    "CREATE TABLE setting (
         name TEXT NOT NULL PRIMARY KEY,
         value INTEGER NOT NULL
-    );"];
+    );",
+    // Keeps user_version >= 2 for databases created while clip_history existed.
+    "SELECT 1;",
+    "DROP TABLE IF EXISTS clip_history;
+     DELETE FROM setting WHERE name IN ('history_enabled', 'history_limit', 'exclude_otp_codes');",
+];
 
 pub const PHONE_MIGRATIONS: &[&str] = &["CREATE TABLE phone_setting (
         name TEXT NOT NULL PRIMARY KEY,
