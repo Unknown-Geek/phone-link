@@ -307,10 +307,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
         )
         let host = NSHostingController(rootView: view)
-        host.sizingOptions = [.preferredContentSize]
+        host.sizingOptions = []
         panel.contentViewController = host
         panel.title = title
-        panel.contentViewController?.view.layoutSubtreeIfNeeded()
+        fitWindow(panel, host: host, width: 360)
         placeNoticePanel(panel)
         panel.orderFrontRegardless()
     }
@@ -513,6 +513,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         window.setContentSize(NSSize(width: 1180, height: 740))
         window.contentMinSize = NSSize(width: 1000, height: 640)
         window.isReleasedWhenClosed = false
+        window.collectionBehavior = [.managed, .fullScreenPrimary]
         window.setFrameAutosaveName("PhoneLinkMainWindow")
         // Where the user left it; centred only the first time.
         if !window.setFrameUsingName("PhoneLinkMainWindow") {
@@ -566,12 +567,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func makeSendFilesWindow() -> NSWindow {
         let host = NSHostingController(rootView: environments(SendFilesView()))
-        host.sizingOptions = [.preferredContentSize]
+        // Avoid `.preferredContentSize`: on macOS 27.3 NSHostingView.updateAnimatedWindowSize
+        // can recurse endlessly inside AppKit layout (SIGSEGV).
+        host.sizingOptions = []
         let window = NSWindow(contentViewController: host)
         window.title = String(localized: "Send Files")
         window.styleMask = [.titled, .closable]
+        window.collectionBehavior = [.managed, .fullScreenNone]
         window.isReleasedWhenClosed = false
-        window.contentView?.layoutSubtreeIfNeeded()
+        fitWindow(window, host: host, width: 452, minHeight: 280)
         window.center()
         return window
     }
@@ -640,6 +644,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         let panel = incomingCallPanel ?? makeIncomingCallPanel()
         incomingCallPanel = panel
+        if let host = panel.contentViewController as? NSHostingController<AnyView> {
+            fitWindow(panel, host: host, width: 376)
+        }
         placeAtTopRight(panel)
         panel.orderFrontRegardless()
     }
@@ -651,9 +658,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             backing: .buffered,
             defer: true
         )
-        let host = NSHostingController(rootView: environments(IncomingCallView()))
-        host.sizingOptions = [.preferredContentSize]
+        let host = NSHostingController(rootView: AnyView(environments(IncomingCallView())))
+        host.sizingOptions = []
         panel.contentViewController = host
+        fitWindow(panel, host: host, width: 376)
         panel.isOpaque = false
         panel.backgroundColor = .clear
         panel.hasShadow = true
@@ -704,7 +712,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         let panel = inboundBannerPanel ?? makeInboundBannerPanel()
         inboundBannerPanel = panel
-        panel.contentViewController?.view.layoutSubtreeIfNeeded()
+        if let host = panel.contentViewController as? NSHostingController<AnyView> {
+            fitWindow(panel, host: host, width: 360)
+        }
         placeAtTopRight(panel)
         panel.orderFrontRegardless()
     }
@@ -716,9 +726,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             backing: .buffered,
             defer: true
         )
-        let host = NSHostingController(rootView: environments(InboundFileBanner()))
-        host.sizingOptions = [.preferredContentSize]
+        let host = NSHostingController(rootView: AnyView(environments(InboundFileBanner())))
+        host.sizingOptions = []
         panel.contentViewController = host
+        fitWindow(panel, host: host, width: 360)
         panel.isOpaque = false
         panel.backgroundColor = .clear
         panel.hasShadow = true
@@ -752,6 +763,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         let panel = callWindow ?? makeCallWindow()
         callWindow = panel
+        if let host = panel.contentViewController as? NSHostingController<AnyView> {
+            fitWindow(panel, host: host, width: 320, minHeight: 240)
+        }
         panel.orderFrontRegardless()
     }
 
@@ -762,9 +776,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             backing: .buffered,
             defer: true
         )
-        let host = NSHostingController(rootView: environments(CallWindowView()))
-        host.sizingOptions = [.preferredContentSize]
+        let host = NSHostingController(rootView: AnyView(environments(CallWindowView())))
+        host.sizingOptions = []
         panel.contentViewController = host
+        fitWindow(panel, host: host, width: 320, minHeight: 240)
         panel.title = String(localized: "Phone Call")
         panel.isFloatingPanel = true
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
@@ -777,6 +792,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         return panel
     }
 
+    private func fitWindow<V: View>(_ window: NSWindow, host: NSHostingController<V>, width: CGFloat, minHeight: CGFloat = 60) {
+        let fitted = host.sizeThatFits(in: CGSize(width: width, height: .greatestFiniteMagnitude))
+        let height = max(minHeight, fitted.height.isFinite ? fitted.height : minHeight)
+        window.setContentSize(NSSize(width: width, height: height))
+    }
+
     private func present(_ window: NSWindow) {
         if window.isMiniaturized {
             window.deminiaturize(nil)
@@ -785,12 +806,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if promoted {
             NSApp.setActivationPolicy(.regular)
         }
-        NSApp.activate()
+        // Cooperative NSApp.activate() is ignored after menu dismissal or async session setup,
+        // leaving newly opened windows behind the previously active app.
+        NSApp.activate(ignoringOtherApps: true)
         window.makeKeyAndOrderFront(nil)
         if promoted {
             DispatchQueue.main.async {
                 guard window.isVisible else { return }
-                NSApp.activate()
+                NSApp.activate(ignoringOtherApps: true)
                 window.makeKeyAndOrderFront(nil)
             }
         }

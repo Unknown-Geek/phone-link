@@ -187,7 +187,7 @@ final class MirrorWindowController: NSWindowController, NSWindowDelegate {
         window.contentViewController = hosting
         window.isReleasedWhenClosed = false
         window.tabbingMode = .disallowed
-        window.collectionBehavior.insert(.fullScreenPrimary)
+        window.collectionBehavior = [.managed, .fullScreenPrimary]
 
         super.init(window: window)
         window.delegate = self
@@ -219,12 +219,14 @@ final class MirrorWindowController: NSWindowController, NSWindowDelegate {
         if promoted {
             NSApp.setActivationPolicy(.regular)
         }
-        NSApp.activate()
+        // Cooperative NSApp.activate() is ignored after async mirroring setup completes,
+        // leaving newly opened mirroring windows behind the active app.
+        NSApp.activate(ignoringOtherApps: true)
         window.makeKeyAndOrderFront(nil)
         if promoted {
             DispatchQueue.main.async {
                 guard window.isVisible else { return }
-                NSApp.activate()
+                NSApp.activate(ignoringOtherApps: true)
                 window.makeKeyAndOrderFront(nil)
             }
         }
