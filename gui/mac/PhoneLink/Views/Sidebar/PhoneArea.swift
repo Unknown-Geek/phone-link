@@ -83,6 +83,8 @@ private struct PhoneHeader: View {
     @Environment(WallpaperModel.self) private var wallpaper
     @Environment(ScreenMirroringModel.self) private var mirroring
     @Environment(DeviceStatusModel.self) private var deviceStatus
+    @Environment(AppNavigator.self) private var navigator
+    @State private var showsHealthPopover = false
 
     var body: some View {
         HStack(spacing: 10) {
@@ -98,13 +100,27 @@ private struct PhoneHeader: View {
             .accessibilityLabel("Open Phone Screen")
             VStack(alignment: .leading, spacing: 4) {
                 PhoneNameMenu()
-                if controller.connected, let summary = deviceStatus.summary {
-                    StatusLine(summary: summary)
-                } else {
-                    ConnectionLine()
+                Button {
+                    showsHealthPopover.toggle()
+                } label: {
+                    if controller.connected, let summary = deviceStatus.summary {
+                        StatusLine(summary: summary)
+                    } else {
+                        ConnectionLine()
+                    }
+                }
+                .buttonStyle(.plain)
+                .help("Connection Health")
+                .popover(isPresented: $showsHealthPopover, arrowEdge: .bottom) {
+                    ConnectionHealthPopover()
                 }
             }
             Spacer(minLength: 0)
+        }
+        .onChange(of: navigator.connectionHealthRequest, initial: true) { _, requested in
+            guard requested else { return }
+            showsHealthPopover = true
+            navigator.connectionHealthRequest = false
         }
     }
 }

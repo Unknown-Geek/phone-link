@@ -1,12 +1,13 @@
 //! The connection's event loop: datagrams, timers, commands, the transport and its channels.
 
 use super::{
-    CloseReason, Command, Health, ICE_LINK_OVERHEAD, Link, NanoConnection, NanoSocket, Path, RECEIVE_BUFFER, Runner,
-    SOCKET_MAX_V4, SOCKET_MAX_V6, Shared, sleep_until,
+    ActiveNanoPath, CloseReason, Command, Health, ICE_LINK_OVERHEAD, Link, NanoConnection, NanoSocket, Path,
+    RECEIVE_BUFFER, Runner, SOCKET_MAX_V4, SOCKET_MAX_V6, Shared, clear_active_path, set_active_path, sleep_until,
 };
 use crate::channel::{Announcement, RawChannel, RawInbound};
 use crate::contract::{IceSrtpAnswer, IpSrtpAnswer};
 use crate::ice::agent::{IceEvent, Transmit};
+use crate::ice::candidate::{CandidateType, classify_path};
 use crate::metrics::{Aggregators, MetricEvent};
 use crate::srtp::SrtpSession;
 use crate::transport::{Transport, TransportConfig, TransportEnd, TransportEvent};
@@ -30,6 +31,7 @@ pub(super) struct OpenParts {
 
 /// The running attempt or connection.
 pub(super) struct State {
+    pub(super) connection_id: u64,
     pub(super) runner: Runner,
     pub(super) cmd_rx: mpsc::UnboundedReceiver<Command>,
     pub(super) offer: Option<oneshot::Sender<Result<Map<String, Value>, CloseReason>>>,
@@ -301,6 +303,13 @@ impl State {
                 let socket = NanoSocket::bind(bind).map_err(|e| CloseReason::Unknown(e.to_string()))?;
                 self.runner.sockets.push(socket);
                 self.start_readers();
+                set_active_path(
+                    self.connection_id,
+                    ActiveNanoPath {
+                        kind: classify_path(CandidateType::Host, CandidateType::Host, to.ip()),
+                        peer_ip: Some(to.ip().to_string()),
+                    },
+                );
 
                 self.start_transport(now, to.is_ipv4(), false);
             }
@@ -354,7 +363,18 @@ impl State {
                 };
                 match event {
                     IceEvent::GatheringComplete => {}
-                    IceEvent::Selected { local, .. } => self.start_transport(now, local.is_ipv4(), true),
+                    IceEvent::Selected { local, remote } => {
+                        let pair = agent.selected_pair();
+                        let path_kind = pair.map_or_else(
+                            || classify_path(CandidateType::Host, CandidateType::Host, remote.ip()),
+                            |(lk, rk, raddr)| classify_path(lk, rk, raddr.ip()),
+                        );
+                        set_active_path(
+                            self.connection_id,
+                            ActiveNanoPath { kind: path_kind, peer_ip: Some(remote.ip().to_string()) },
+                        );
+                        self.start_transport(now, local.is_ipv4(), true);
+                    }
                     IceEvent::Failed { pair_count, candidate_count } => {
                         let reason = if self.runner.resolution_failed {
                             CloseReason::HostnameResolutionError
@@ -547,6 +567,7 @@ impl State {
             return;
         }
         self.done = true;
+        clear_active_path(self.connection_id);
 
         if self.connection.is_some() {
             log_closed(self.runner.kind, &reason, self.close_trigger);

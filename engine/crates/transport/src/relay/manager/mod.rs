@@ -178,6 +178,16 @@ impl RelayManager {
     pub fn partners(&self, env: Environment) -> Vec<DcgClient> {
         self.slot(env).presence.partners().into_iter().map(|id| DcgClient::new(id, env)).collect()
     }
+
+    /// The current hub state of `env`'s connection (`Disconnected` when none exists).
+    pub fn hub_state(&self, env: Environment) -> HubState {
+        self.connection(env).map_or(HubState::Disconnected, |c| c.state())
+    }
+
+    /// Failed automatic reconnect attempts in `env`'s active reconnect sequence.
+    pub fn reconnect_attempts(&self, env: Environment) -> u32 {
+        self.connection(env).map_or(0, |c| c.reconnect_attempts())
+    }
 }
 
 #[async_trait]

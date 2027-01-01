@@ -216,6 +216,8 @@ struct Inner {
     stop: CancellationToken,
     /// The 429 breaker of the start path is open until this instant.
     start_breaker_until: Option<Instant>,
+    /// How many automatic reconnect attempts have failed in the current reconnect sequence.
+    reconnect_attempts: u32,
     /// Removed from the connection map: never opened again.
     disposed: bool,
 }
@@ -292,6 +294,7 @@ impl HubConnection {
                 reconnect: None,
                 stop: CancellationToken::new(),
                 start_breaker_until: None,
+                reconnect_attempts: 0,
                 disposed: false,
             }),
         })
@@ -315,6 +318,10 @@ impl HubConnection {
 
     pub(super) fn state(&self) -> HubState {
         self.inner().state
+    }
+
+    pub(super) fn reconnect_attempts(&self) -> u32 {
+        self.inner().reconnect_attempts
     }
 
     /// Reports a state change; the line that logs it is the transition's own.

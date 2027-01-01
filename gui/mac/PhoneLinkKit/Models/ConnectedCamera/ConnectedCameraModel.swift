@@ -150,6 +150,14 @@ public final class ConnectedCameraModel {
         }
     }
 
+    /// Stops stale local camera state and sends a fresh start request to take over an in-use session.
+    public func takeOver() {
+        perform(String(localized: "Couldn't Take Over"), "camera takeover failed") { api in
+            try? api.closeFatalError()
+            try api.refresh()
+        }
+    }
+
     /// The user closed the window: the stream closes.
     public func closeControlWindow() {
         perform(String(localized: "Couldn't Close"), "camera control window not closed") { try $0.closeControlWindow() }
@@ -220,7 +228,7 @@ public final class ConnectedCameraModel {
         case .deviceHeat:
             (String(localized: "Your phone is too warm"), String(localized: "Let your phone cool down, then try again."))
         case .cameraInUse, .maxCamerasInUse:
-            (String(localized: "Your phone's camera is in use"), String(localized: "Close the other app using the camera on your phone."))
+            (String(localized: "Your phone's camera is in use on another device or app"), String(localized: "Close it on the other computer or phone, or try taking over the session here."))
         case .cameraDeviceFatal, .cameraServiceFatal, .sessionConfigurationFailed:
             (String(localized: "Your phone's camera stopped"), String(localized: "Restart the camera on your phone, then try again."))
         case .cameraDisabled, .noCameraAvailable:

@@ -9,6 +9,8 @@ public enum MirrorOverlayAction: Equatable, Sendable {
     case dismiss
     /// Set up again (labelled Retry or Connect).
     case retry
+    /// Stop stale local state and send a fresh session-start request when another device holds the session.
+    case takeOver
     /// Turn on "allow apps", then set up again.
     case allowAndRetry
     /// Wake (or unlock) the phone's screen.
@@ -176,19 +178,23 @@ public enum MirrorOverlay: Equatable, Sendable {
         let (title, message) = MirrorText.error(kind, name: name, phoneName: phoneName)
 
         let button: MirrorOverlayButton
-        switch error?.action ?? .retry {
-        case .close:
-            button = dismissible ? MirrorOverlayButton("Dismiss", .dismiss) : MirrorOverlayButton("Close", .close)
-        case .retry:
-            button = MirrorOverlayButton("Try Again", .retry)
-        case .connect where kind == .streamingPaused:
-            button = MirrorOverlayButton("Resume", .retry)
-        case .connect:
-            button = MirrorOverlayButton("Connect", .retry)
-        case .allowAndRetry:
-            button = MirrorOverlayButton("Allow and Try Again", .allowAndRetry)
-        case .relaunch:
-            button = MirrorOverlayButton("Open Again", .reopen)
+        if kind == .inUseElsewhere {
+            button = MirrorOverlayButton("Try Taking Over", .takeOver)
+        } else {
+            switch error?.action ?? .retry {
+            case .close:
+                button = dismissible ? MirrorOverlayButton("Dismiss", .dismiss) : MirrorOverlayButton("Close", .close)
+            case .retry:
+                button = MirrorOverlayButton("Try Again", .retry)
+            case .connect where kind == .streamingPaused:
+                button = MirrorOverlayButton("Resume", .retry)
+            case .connect:
+                button = MirrorOverlayButton("Connect", .retry)
+            case .allowAndRetry:
+                button = MirrorOverlayButton("Allow and Try Again", .allowAndRetry)
+            case .relaunch:
+                button = MirrorOverlayButton("Open Again", .reopen)
+            }
         }
 
         return .message(symbol: "exclamationmark.triangle", title: title, message: message, buttons: [button])
@@ -212,6 +218,8 @@ public enum MirrorText {
             (String(localized: "Apps Are Turned Off"), String(localized: "Phone Link isn't allowed to open apps from \(phoneName) on this Mac."))
         case .disconnected:
             (String(localized: "Disconnected"), String(localized: "The connection to \(phoneName) ended."))
+        case .inUseElsewhere:
+            (String(localized: "Your phone screen is currently in use on another computer"), String(localized: "Close screen mirroring on the other computer, or try taking over the session here."))
         case .streamingPaused:
             (String(localized: "Streaming Paused"), String(localized: "Streaming pauses when this Mac is inactive to help protect your mobile device."))
         case .timedOut:

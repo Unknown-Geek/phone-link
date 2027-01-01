@@ -1697,6 +1697,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "phonelink-adb-bridge"
+version = "0.6.0"
+dependencies = [
+ "async-trait",
+ "phonelink-adb-bridge",
+ "phonelink-core",
+ "thiserror 2.0.21",
+ "tokio",
+ "tracing",
+]
+
+[[package]]
 name = "phonelink-app"
 version = "0.6.0"
 dependencies = [
@@ -1889,6 +1901,7 @@ dependencies = [
  "futures-util",
  "hex",
  "p384",
+ "phonelink-adb-bridge",
  "phonelink-app",
  "phonelink-audio",
  "phonelink-bluetooth",

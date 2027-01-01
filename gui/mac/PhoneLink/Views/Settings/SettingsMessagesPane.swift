@@ -5,6 +5,10 @@ import SwiftUI
 /// (call history is in the Calls pane).
 struct SettingsMessagesPane: View {
     @Environment(SettingsModel.self) private var model
+    @AppStorage(PreferenceKeys.autoCopyVerificationCodes) private var autoCopyVerificationCodes = false
+    @AppStorage(PreferenceKeys.webGoogleMessagesEnabled) private var googleMessagesEnabled = false
+    @AppStorage(PreferenceKeys.webWhatsAppEnabled) private var whatsappEnabled = false
+    @State private var clearPromptTab: WebMessagingTab?
 
     var body: some View {
         @Bindable var model = model
@@ -19,6 +23,16 @@ struct SettingsMessagesPane: View {
                 Toggle("Download pictures automatically", isOn: $model.downloadsPictures)
             }
             .disabled(!model.isAvailable)
+            Section("Verification Codes") {
+                Toggle("Automatically copy incoming verification codes to Mac clipboard", isOn: $autoCopyVerificationCodes)
+            }
+            Section("Web Messaging") {
+                Toggle("Google Messages for Web", isOn: toggleBinding(for: .googleMessages))
+                Toggle("WhatsApp Web", isOn: toggleBinding(for: .whatsapp))
+                Text("Each web messaging tab uses its own isolated site data store and stays separate from your Microsoft sign-in.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
             if model.contactsState?.capable != false {
                 Section("Contacts") {
                     Toggle("Use my phone's contacts", isOn: $model.usesPhoneContacts)
@@ -38,5 +52,48 @@ struct SettingsMessagesPane: View {
         }
         .settingsPaneForm()
         .onAppear { model.reload() }
+        .alert(
+            clearPromptTitle,
+            isPresented: Binding(get: { clearPromptTab != nil }, set: { if !$0 { clearPromptTab = nil } }),
+            presenting: clearPromptTab
+        ) { tab in
+            Button("Clear Data", role: .destructive) {
+                Task { await WebMessagingSettings.clearDataStore(for: tab) }
+            }
+            Button("Keep Data", role: .cancel) {}
+        } message: { _ in
+            Text("You can keep your signed-in session for later, or remove all saved cookies and site data for this tab.")
+        }
+    }
+
+    private func toggleBinding(for tab: WebMessagingTab) -> Binding<Bool> {
+        switch tab {
+        case .sms:
+            return .constant(true)
+        case .googleMessages:
+            return Binding(
+                get: { googleMessagesEnabled },
+                set: { enabled in
+                    googleMessagesEnabled = enabled
+                    if !enabled { clearPromptTab = .googleMessages }
+                }
+            )
+        case .whatsapp:
+            return Binding(
+                get: { whatsappEnabled },
+                set: { enabled in
+                    whatsappEnabled = enabled
+                    if !enabled { clearPromptTab = .whatsapp }
+                }
+            )
+        }
+    }
+
+    private var clearPromptTitle: String {
+        switch clearPromptTab {
+        case .googleMessages: String(localized: "Clear Google Messages Data?")
+        case .whatsapp: String(localized: "Clear WhatsApp Data?")
+        case .sms, nil: ""
+        }
     }
 }

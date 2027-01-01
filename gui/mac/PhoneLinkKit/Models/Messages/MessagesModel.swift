@@ -45,6 +45,8 @@ public final class MessagesModel {
     public var searchText = ""
     /// The shown detail's messages.
     public private(set) var transcript: [MessagesTranscriptRow] = []
+    /// The most recent undismissed incoming verification code in the shown transcript.
+    public private(set) var latestVerificationCode: MessagesVerificationCode?
     /// The shown conversation's messages could not be read; `reloadTranscript()` tries again.
     public private(set) var transcriptFailed = false
     /// What the user types in the new message's "To:" field.
@@ -88,6 +90,7 @@ public final class MessagesModel {
     /// Bumped when contacts change, so their photos are read again.
     @ObservationIgnored private var photosGeneration = 0
     @ObservationIgnored private var downloadWaits = 0
+    @ObservationIgnored private var dismissedVerificationCodes: Set<MessagesMessageKey> = []
     /// Decoded pictures of transcripts, drafts, suggestions and avatars.
     private let images = NSCache<NSString, NSImage>()
 
@@ -96,6 +99,8 @@ public final class MessagesModel {
     private let navigator: AppNavigator
     private let reads: any MessagesReading
     private let timing: MessagesTiming
+    private let findCode: (String) -> String?
+    private let copyTransientCode: (String) -> Void
     /// The clock and calendar times are shown with.
     public let time: MessagesTimeFormatter
 
@@ -104,7 +109,9 @@ public final class MessagesModel {
         contacts: any ContactsApiProtocol,
         hub: EngineEventHub,
         navigator: AppNavigator,
-        time: MessagesTimeFormatter = MessagesTimeFormatter()
+        time: MessagesTimeFormatter = MessagesTimeFormatter(),
+        findCode: @escaping (String) -> String? = { findVerificationCode(body: $0) },
+        copyTransientCode: @escaping (String) -> Void = { _ = PasteboardAdapter.writeTransientText($0, to: PasteboardAdapter()) }
     ) {
         self.init(
             api: api,
@@ -113,7 +120,9 @@ public final class MessagesModel {
             navigator: navigator,
             time: time,
             reads: MessagesBackgroundReads(),
-            timing: .live
+            timing: .live,
+            findCode: findCode,
+            copyTransientCode: copyTransientCode
         )
     }
 
@@ -124,7 +133,9 @@ public final class MessagesModel {
         navigator: AppNavigator,
         time: MessagesTimeFormatter,
         reads: any MessagesReading,
-        timing: MessagesTiming
+        timing: MessagesTiming,
+        findCode: @escaping (String) -> String? = { findVerificationCode(body: $0) },
+        copyTransientCode: @escaping (String) -> Void = { _ in }
     ) {
         self.api = api
         self.contacts = contacts
@@ -132,6 +143,8 @@ public final class MessagesModel {
         self.time = time
         self.reads = reads
         self.timing = timing
+        self.findCode = findCode
+        self.copyTransientCode = copyTransientCode
 
         hub.onEvent { [weak self] event in
             self?.handle(event)
@@ -1272,6 +1285,19 @@ public final class MessagesModel {
         }
     }
 
+    /// Copies a verification code pill's code transiently (excluded from history and phone sync).
+    public func copyVerificationCode(_ banner: MessagesVerificationCode) {
+        copyTransientCode(banner.code)
+    }
+
+    /// Hides a verification code pill for its message without affecting newer codes.
+    public func dismissVerificationCode(_ banner: MessagesVerificationCode) {
+        dismissedVerificationCodes.insert(banner.messageKey)
+        if latestVerificationCode?.messageKey == banner.messageKey {
+            latestVerificationCode = nil
+        }
+    }
+
     /// The transcript of the shown detail: a conversation's messages, then its sends — those of its
     /// composer and those to its recipients from a new message — in the order they were sent.
     private func rebuildTranscript() {
@@ -1296,6 +1322,12 @@ public final class MessagesModel {
         }
 
         transcript = MessagesTranscript.rows(messages, isGroup: isGroup, time: time)
+        latestVerificationCode = messages.reversed().compactMap { message -> MessagesVerificationCode? in
+            guard message.incoming, message.groupEvent == nil, !message.body.isEmpty else { return nil }
+            let key = MessagesMessageKey(kind: message.kind, id: message.id)
+            guard !dismissedVerificationCodes.contains(key), let code = findCode(message.body) else { return nil }
+            return MessagesVerificationCode(messageKey: key, code: code)
+        }.first
         for part in awaitedDownloads.keys where arrived(part) {
             awaitedDownloads[part] = nil
         }

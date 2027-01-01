@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import PhoneLinkEngine
 import Testing
@@ -106,5 +107,32 @@ struct UserNotifierTests {
         #expect(UserNotifier.allowsPosting(.provisional))
         #expect(!UserNotifier.allowsPosting(.denied))
         #expect(!UserNotifier.allowsPosting(.notDetermined))
+    }
+
+    @Test func verificationCodeFormatsCopyActionAndExtractsUserInfo() {
+        #expect(UserNotifier.verificationCode(in: ["copyCode": "123456"]) == "123456")
+        #expect(UserNotifier.verificationCode(in: ["copyCode": " 482910 "]) == "482910")
+        #expect(UserNotifier.verificationCode(in: ["copyCode": "   "]) == nil)
+        #expect(UserNotifier.verificationCode(in: [:]) == nil)
+
+        let actions = [
+            NotificationAction(id: UserNotifier.copyCodeActionID, title: "Copy", textInput: nil),
+            Self.button,
+        ]
+        let formatted = UserNotifier.formattedActions(actions, userInfo: ["copyCode": "123456"])
+        #expect(formatted.first?.title == String(localized: "Copy Code 123456"))
+        #expect(formatted.last?.title == "Turn Off")
+        #expect(UserNotifier.formattedActions(actions, userInfo: [:]) == actions)
+    }
+
+    @Test func transientCodeWriteMarksTransientBeforePlainText() throws {
+        let pasteboard = NSPasteboard(name: NSPasteboard.Name("phonelink-otp-\(UUID().uuidString)"))
+        defer { pasteboard.releaseGlobally() }
+        let adapter = PasteboardAdapter(pasteboard: pasteboard)
+
+        #expect(PasteboardAdapter.writeTransientText("654321", to: adapter))
+        let itemTypes = pasteboard.pasteboardItems?.first?.types.map(\.rawValue) ?? []
+        #expect(itemTypes.contains("org.nspasteboard.TransientType"))
+        #expect(try adapter.data(uti: "public.utf8-plain-text") == Data("654321".utf8))
     }
 }

@@ -34,6 +34,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let hotspot: HotspotModel
     let connectedCamera: ConnectedCameraModel
     let earbuds: EarbudSwitcherModel
+    let adbBridge: AdbBridgeModel
+    let adbDiscovery: AdbDiscoveryAdapter
     let pairing: PairingModel
     let phoneApps: PhoneAppsModel
     let mirroring: ScreenMirroringModel
@@ -106,7 +108,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         self.controller = controller
         notifications = NotificationsModel(api: controller.notifications, hub: hub, navigator: navigator)
         deviceStatus = DeviceStatusModel(api: controller.deviceStatus, hub: hub)
-        messages = MessagesModel(api: controller.messaging, contacts: controller.contacts, hub: hub, navigator: navigator)
+        let pasteboard = edges.pasteboard
+        messages = MessagesModel(
+            api: controller.messaging,
+            contacts: controller.contacts,
+            hub: hub,
+            navigator: navigator,
+            copyTransientCode: { code in _ = PasteboardAdapter.writeTransientText(code, to: pasteboard) }
+        )
         contacts = ContactsModel(api: controller.contacts, hub: hub, navigator: navigator)
         calls = CallsModel(api: controller.calling, hub: hub, navigator: navigator)
         callControl = CallControlModel(
@@ -145,6 +154,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             camera: edges.phoneCamera
         )
         earbuds = EarbudSwitcherModel(switcher: BluetoothEarbudSwitcher())
+        let adbDiscovery = AdbDiscoveryAdapter()
+        self.adbDiscovery = adbDiscovery
+        adbBridge = AdbBridgeModel(
+            api: controller.adbBridge,
+            startDiscovery: { adbDiscovery.start() },
+            stopDiscovery: { adbDiscovery.stop() }
+        )
         pairing = PairingModel(api: controller.pairing, hub: hub)
         let phoneApps = PhoneAppsModel(api: controller.phoneApps, hub: hub)
         self.phoneApps = phoneApps
@@ -208,6 +224,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         connectedCamera.presentControlWindow = { [weak self] shown in self?.showCameraWindow(shown) }
         earbuds.presentFailure = { [weak self] failure in self?.showFailure(failure) }
+        adbDiscovery.onEndpointsChanged = { [weak self] endpoints in
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated { self?.adbBridge.updateDiscoveredLanEndpoints(endpoints) }
+            }
+        }
         callControl.presentPopup = { [weak self] shown in self?.showIncomingCallPanel(shown) }
         callControl.presentCallWindow = { [weak self] shown in self?.showCallWindow(shown) }
         callControl.canMessage = { [weak self] in self?.messages.isGated == false }
@@ -272,6 +293,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             .environment(hotspot)
             .environment(connectedCamera)
             .environment(earbuds)
+            .environment(adbBridge)
             .environment(pairing)
             .environment(phoneApps)
             .environment(mirroring)
@@ -320,6 +342,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         let dndGate = PhoneDndSilenceGate(snapshot: deviceStatus.phoneDndSnapshot)
         edges.notifier.shouldSuppressPost = { dndGate.isSilencing }
+        let pasteboard = edges.pasteboard
+        edges.notifier.autoCopyVerificationCode = { code in
+            guard UserDefaults.standard.bool(forKey: PreferenceKeys.autoCopyVerificationCodes) else { return }
+            _ = PasteboardAdapter.writeTransientText(code, to: pasteboard)
+        }
         edges.notifier.activate()
         earbuds.refresh()
         registerShortcuts()

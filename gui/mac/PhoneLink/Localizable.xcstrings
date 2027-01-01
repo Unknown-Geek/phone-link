@@ -522,6 +522,29 @@
         }
       }
     },
+    "%lld" : {
+      "shouldTranslate" : false
+    },
+    "%lld MB" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld MB"
+          }
+        }
+      }
+    },
+    "%lld Mbps" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Mbps"
+          }
+        }
+      }
+    },
     "%lld Selected" : {
       "localizations" : {
         "ko" : {
@@ -646,6 +669,26 @@
         }
       }
     },
+    "1080p" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1080p"
+          }
+        }
+      }
+    },
+    "720p (Smoother on Weak Wi-Fi)" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "720p (약한 Wi-Fi에서 더 부드러움)"
+          }
+        }
+      }
+    },
     "A call is in progress" : {
       "localizations" : {
         "ko" : {
@@ -700,6 +743,26 @@
         }
       }
     },
+    "ADB Bridge" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ADB 브리지"
+          }
+        }
+      }
+    },
+    "ADB High-Performance (60 fps)" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ADB 고성능 (60 fps)"
+          }
+        }
+      }
+    },
     "About Phone Link" : {
       "localizations" : {
         "ko" : {
@@ -716,6 +779,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "계정"
+          }
+        }
+      }
+    },
+    "Activated" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "활성화됨"
+          }
+        }
+      }
+    },
+    "Activating…" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "활성화 중…"
           }
         }
       }
@@ -746,6 +829,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "고급"
+          }
+        }
+      }
+    },
+    "Advanced Wireless / Tailscale ADB Bridge" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "고급 무선 / Tailscale ADB 브리지"
           }
         }
       }
@@ -1190,6 +1283,16 @@
         }
       }
     },
+    "Approval Needed" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "승인 필요"
+          }
+        }
+      }
+    },
     "Apps" : {
       "localizations" : {
         "ko" : {
@@ -1394,6 +1497,16 @@
         }
       }
     },
+    "Automatically copy incoming verification codes to Mac clipboard" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "수신한 인증 코드를 Mac 클립보드에 자동으로 복사"
+          }
+        }
+      }
+    },
     "Back" : {
       "localizations" : {
         "ko" : {
@@ -1470,6 +1583,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "이 Mac에서 Bluetooth가 꺼져 있어요"
+          }
+        }
+      }
+    },
+    "Bluetooth Link" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bluetooth 연결"
           }
         }
       }
@@ -2119,6 +2242,16 @@
         }
       }
     },
+    "Choose…" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "선택…"
+          }
+        }
+      }
+    },
     "Clear" : {
       "localizations" : {
         "ko" : {
@@ -2149,6 +2282,26 @@
         }
       }
     },
+    "Clear Data" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "데이터 지우기"
+          }
+        }
+      }
+    },
+    "Clear Google Messages Data?" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google 메시지 데이터를 지울까요?"
+          }
+        }
+      }
+    },
     "Clear Log…" : {
       "localizations" : {
         "ko" : {
@@ -2175,6 +2328,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "고정되지 않은 항목 지우기"
+          }
+        }
+      }
+    },
+    "Clear WhatsApp Data?" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WhatsApp 데이터를 지울까요?"
           }
         }
       }
@@ -2279,12 +2442,43 @@
         }
       }
     },
+    "Close it on the other computer or phone, or try taking over the session here." : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다른 컴퓨터나 휴대폰에서 닫거나 여기에서 세션을 가져와 보세요."
+          }
+        }
+      }
+    },
+    "Close screen mirroring on the other computer, or try taking over the session here." : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다른 컴퓨터에서 화면 미러링을 닫거나 여기에서 세션을 가져와 보세요."
+          }
+        }
+      }
+    },
     "Close the other app using the camera on your phone." : {
+      "extractionState" : "stale",
       "localizations" : {
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "휴대폰에서 카메라를 사용 중인 다른 앱을 닫아 주세요."
+          }
+        }
+      }
+    },
+    "Cloud Relay" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "클라우드 릴레이"
           }
         }
       }
@@ -2305,6 +2499,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "수집 트레이"
+          }
+        }
+      }
+    },
+    "Compact Mode" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "컴팩트 모드"
           }
         }
       }
@@ -2335,6 +2539,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "연결됨"
+          }
+        }
+      }
+    },
+    "Connected (%u ms)" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "연결됨 (%u ms)"
           }
         }
       }
@@ -2375,6 +2589,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "연결하는 중…"
+          }
+        }
+      }
+    },
+    "Connection Health" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "연결 상태"
+          }
+        }
+      }
+    },
+    "Connection Health…" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "연결 상태…"
           }
         }
       }
@@ -2540,6 +2774,16 @@
         }
       }
     },
+    "Copied %@" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 복사됨"
+          }
+        }
+      }
+    },
     "Copy" : {
       "localizations" : {
         "ko" : {
@@ -2591,6 +2835,16 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "Copy Code %@" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "코드 %@ 복사"
           }
         }
       }
@@ -3339,6 +3593,16 @@
         }
       }
     },
+    "Couldn't Take Over" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "가져올 수 없음"
+          }
+        }
+      }
+    },
     "Couldn't Turn Off Do Not Disturb" : {
       "localizations" : {
         "ko" : {
@@ -3687,6 +3951,56 @@
         }
       }
     },
+    "Direct" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "직접 연결"
+          }
+        }
+      }
+    },
+    "Direct Tailscale target configured; LAN mDNS discovery is skipped." : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "직접 Tailscale 대상이 설정되어 LAN mDNS 탐색을 건너뛰어요."
+          }
+        }
+      }
+    },
+    "Direct Wi-Fi" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "직접 Wi-Fi"
+          }
+        }
+      }
+    },
+    "Disabled" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "비활성화됨"
+          }
+        }
+      }
+    },
+    "Disconnect" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "연결 해제"
+          }
+        }
+      }
+    },
     "Disconnected" : {
       "localizations" : {
         "ko" : {
@@ -3827,6 +4141,16 @@
         }
       }
     },
+    "Each web messaging tab uses its own isolated site data store and stays separate from your Microsoft sign-in." : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "각 웹 메시지 탭은 독립된 사이트 데이터 저장소를 사용하며 Microsoft 로그인과 분리되어 있어요."
+          }
+        }
+      }
+    },
     "Earbuds" : {
       "localizations" : {
         "ko" : {
@@ -3893,6 +4217,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "전화번호를 입력해 주세요."
+          }
+        }
+      }
+    },
+    "Enter a valid host:port or [IPv6]:port target." : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "올바른 host:port 또는 [IPv6]:port 대상을 입력하세요."
           }
         }
       }
@@ -3967,6 +4301,16 @@
         }
       }
     },
+    "Export Redacted Logs…" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "민감 정보 가린 로그 내보내기…"
+          }
+        }
+      }
+    },
     "Face Retouch" : {
       "comment" : "Camera effect",
       "localizations" : {
@@ -3984,6 +4328,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "즐겨찾기"
+          }
+        }
+      }
+    },
+    "File not found at the selected path." : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "선택한 경로에서 파일을 찾을 수 없어요."
           }
         }
       }
@@ -4044,6 +4398,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "휴대폰 찾기"
+          }
+        }
+      }
+    },
+    "Finder Integration" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finder 통합"
           }
         }
       }
@@ -4198,6 +4562,26 @@
         }
       }
     },
+    "Google Messages" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google 메시지"
+          }
+        }
+      }
+    },
+    "Google Messages for Web" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "웹용 Google 메시지"
+          }
+        }
+      }
+    },
     "Group messages are turned off" : {
       "localizations" : {
         "ko" : {
@@ -4306,6 +4690,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "지금은 바빠요. 나중에 다시 전화해 주세요."
+          }
+        }
+      }
+    },
+    "Idle" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "대기 중"
           }
         }
       }
@@ -4457,12 +4851,32 @@
         }
       }
     },
+    "Keep Data" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "데이터 유지"
+          }
+        }
+      }
+    },
     "Keep clipboard history" : {
       "localizations" : {
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "클립보드 기록 보관"
+          }
+        }
+      }
+    },
+    "Keep phone awake while mirroring" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "미러링 중 휴대폰 화면 깨우기 유지"
           }
         }
       }
@@ -4503,6 +4917,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "키패드"
+          }
+        }
+      }
+    },
+    "Large-file ADB threshold" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "대용량 파일 ADB 임계값"
           }
         }
       }
@@ -4609,6 +5033,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Windows와 연결이 꺼져 있어요"
+          }
+        }
+      }
+    },
+    "Link to Windows Relay" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Windows와 연결 릴레이"
           }
         }
       }
@@ -4904,6 +5338,16 @@
         }
       }
     },
+    "Messaging Provider" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "메시지 제공업체"
+          }
+        }
+      }
+    },
     "Metered Connection" : {
       "localizations" : {
         "ko" : {
@@ -4940,6 +5384,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Microsoft에서 제시간에 응답하지 않았어요. 다시 시도해 주세요."
+          }
+        }
+      }
+    },
+    "Mirroring Mode" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "미러링 모드"
           }
         }
       }
@@ -5061,6 +5515,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "이름 또는 번호"
+          }
+        }
+      }
+    },
+    "Native Link to Windows" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "기본 Windows와 연결"
           }
         }
       }
@@ -5397,6 +5861,16 @@
         }
       }
     },
+    "Not Activated" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "활성화되지 않음"
+          }
+        }
+      }
+    },
     "Not Available" : {
       "localizations" : {
         "ko" : {
@@ -5433,6 +5907,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "나중에"
+          }
+        }
+      }
+    },
+    "Not Registered" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "등록되지 않음"
           }
         }
       }
@@ -6125,6 +6609,16 @@
         }
       }
     },
+    "Path to scrcpy-server.jar" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "scrcpy-server.jar 경로"
+          }
+        }
+      }
+    },
     "Pause" : {
       "localizations" : {
         "ko" : {
@@ -6182,6 +6676,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@까지 일시 정지됨"
+          }
+        }
+      }
+    },
+    "Permission Needed" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "권한 필요"
           }
         }
       }
@@ -6826,6 +7330,16 @@
         }
       }
     },
+    "Public IP address detected. Prefer LAN Wi-Fi or Tailscale instead of exposing ADB to the internet." : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "공인 IP 주소가 감지되었어요. ADB를 인터넷에 노출하지 말고 LAN Wi-Fi나 Tailscale을 사용하세요."
+          }
+        }
+      }
+    },
     "QR code for pairing your phone" : {
       "localizations" : {
         "ko" : {
@@ -6862,6 +7376,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Phone Link 종료"
+          }
+        }
+      }
+    },
+    "Ready" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "준비됨"
           }
         }
       }
@@ -6990,6 +7514,26 @@
         }
       }
     },
+    "Reconnecting" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다시 연결 중"
+          }
+        }
+      }
+    },
+    "Reconnecting (%u)" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다시 연결 중 (%u)"
+          }
+        }
+      }
+    },
     "Reconnecting to %@…" : {
       "localizations" : {
         "ko" : {
@@ -7006,6 +7550,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "휴지통"
+          }
+        }
+      }
+    },
+    "Refresh" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "새로 고침"
+          }
+        }
+      }
+    },
+    "Registered" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "등록됨"
           }
         }
       }
@@ -7100,6 +7664,16 @@
         }
       }
     },
+    "Repair Connection" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "연결 복구"
+          }
+        }
+      }
+    },
     "Reply" : {
       "localizations" : {
         "ko" : {
@@ -7156,6 +7730,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "이 Mac의 기기 등록을 재설정할까요?"
+          }
+        }
+      }
+    },
+    "Resolution Cap" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "해상도 상한"
+          }
+        }
+      }
+    },
+    "Restart Required" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "재시동 필요"
           }
         }
       }
@@ -7316,6 +7910,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "보낼 SIM"
+          }
+        }
+      }
+    },
+    "SMS / RCS" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SMS / RCS"
           }
         }
       }
@@ -7687,6 +8291,16 @@
         }
       }
     },
+    "Session repair requested." : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "세션 복구를 요청했어요."
+          }
+        }
+      }
+    },
     "Set a password for your phone's hotspot first." : {
       "localizations" : {
         "ko" : {
@@ -7943,6 +8557,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "휴대폰에서 재생 중인 항목 보기"
+          }
+        }
+      }
+    },
+    "Showing %@ in the detail pane." : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "세부 정보 영역에 %@ 탭을 표시하고 있어요."
           }
         }
       }
@@ -8281,6 +8905,16 @@
         }
       }
     },
+    "Status" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "상태"
+          }
+        }
+      }
+    },
     "Stop Ringing" : {
       "localizations" : {
         "ko" : {
@@ -8347,6 +8981,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "스트리밍 중"
+          }
+        }
+      }
+    },
+    "Streaming Path" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "스트리밍 경로"
           }
         }
       }
@@ -8437,6 +9081,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "동기화하는 중…"
+          }
+        }
+      }
+    },
+    "Tailscale" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tailscale"
+          }
+        }
+      }
+    },
+    "Tailscale IP or MagicDNS:port (optional)" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tailscale IP 또는 MagicDNS:port (선택 사항)"
           }
         }
       }
@@ -9376,6 +10040,16 @@
         }
       }
     },
+    "Try Taking Over" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "가져오기 시도"
+          }
+        }
+      }
+    },
     "Try again." : {
       "localizations" : {
         "ko" : {
@@ -9622,6 +10296,16 @@
         }
       }
     },
+    "Turn phone screen off while mirroring" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "미러링 중 휴대폰 화면 끄기"
+          }
+        }
+      }
+    },
     "Turn them on to open %@'s screen and apps on this Mac." : {
       "localizations" : {
         "ko" : {
@@ -9698,6 +10382,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "끄면 열려 있는 윈도우가 모두 닫혀요"
+          }
+        }
+      }
+    },
+    "Unavailable" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "사용할 수 없음"
           }
         }
       }
@@ -10092,6 +10786,16 @@
         }
       }
     },
+    "Verification Codes" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "인증 코드"
+          }
+        }
+      }
+    },
     "Verify" : {
       "localizations" : {
         "ko" : {
@@ -10160,6 +10864,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "비디오"
+          }
+        }
+      }
+    },
+    "Video Bitrate" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "비디오 비트레이트"
           }
         }
       }
@@ -10240,6 +10954,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "계속하려면 %@ 화면을 켜 주세요."
+          }
+        }
+      }
+    },
+    "Web Messaging" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "웹 메시지"
+          }
+        }
+      }
+    },
+    "WhatsApp" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WhatsApp"
+          }
+        }
+      }
+    },
+    "WhatsApp Web" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WhatsApp 웹"
           }
         }
       }
@@ -10344,6 +11088,46 @@
         }
       }
     },
+    "Wide Split View" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "넓은 분할 보기"
+          }
+        }
+      }
+    },
+    "Wireless ADB Bridge" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "무선 ADB 브리지"
+          }
+        }
+      }
+    },
+    "Wireless LAN" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "무선 LAN"
+          }
+        }
+      }
+    },
+    "Wireless only (LAN Wi-Fi or Tailscale). Disabled by default so stock Link to Windows runs unchanged. No scrcpy binary is bundled; supply your own scrcpy-server JAR for ADB mirroring." : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "무선 전용(LAN Wi-Fi 또는 Tailscale)이에요. 기본값으로 비활성화되어 있어 기존 Windows와 연결 동작이 유지돼요. scrcpy 바이너리는 포함되어 있지 않으며 ADB 미러링을 쓰려면 직접 scrcpy-server JAR을 지정하세요."
+          }
+        }
+      }
+    },
     "Work" : {
       "comment" : "Phone number type",
       "localizations" : {
@@ -10402,6 +11186,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "시스템 설정 › 일반 › 로그인 항목에서 변경할 수 있어요."
+          }
+        }
+      }
+    },
+    "You can keep your signed-in session for later, or remove all saved cookies and site data for this tab." : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "나중에 다시 쓰도록 로그인 세션을 유지하거나, 이 탭에 저장된 모든 쿠키와 사이트 데이터를 삭제할 수 있어요."
           }
         }
       }
@@ -11092,6 +11886,16 @@
         }
       }
     },
+    "Your phone screen is currently in use on another computer" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "현재 다른 컴퓨터에서 휴대폰 화면을 사용 중이에요"
+          }
+        }
+      }
+    },
     "Your phone sent hotspot details this Mac can't use." : {
       "localizations" : {
         "ko" : {
@@ -11133,11 +11937,22 @@
       }
     },
     "Your phone's camera is in use" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "휴대폰 카메라가 사용 중이에요"
+          }
+        }
+      }
+    },
+    "Your phone's camera is in use on another device or app" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다른 기기나 앱에서 휴대폰 카메라를 사용 중이에요"
           }
         }
       }

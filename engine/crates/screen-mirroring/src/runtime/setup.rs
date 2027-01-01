@@ -494,13 +494,7 @@ impl Inner {
         let settings = self.settings();
         let geometry = self.presenter.display_geometry();
         let feature_type = values.apps_feature_type();
-        let fps = if self.env.edges.flags.bool(&wire::flag::MAX_FPS_60) {
-            60
-        } else if feature_type == AppsFeatureType::PhoneScreenOnly {
-            30
-        } else {
-            0
-        };
+        let fps = max_main_display_fps(feature_type, &values, self.env.edges.flags.bool(&wire::flag::MAX_FPS_60));
         let config = wire::ConfigValues {
             max_main_display_fps: fps,
             apps_feature_type: feature_type as i64,
@@ -608,6 +602,18 @@ fn config_acknowledged(body: &[u8], sent: &wire::ConfigValues) -> bool {
     }
 }
 
+/// Chooses `maxMainDisplayFps`: honors the remote 60 fps flag, requests 60 fps for
+/// `PhoneScreenOnly` on Android 11+ even when the flag is off, and falls back to 30 fps otherwise.
+fn max_main_display_fps(feature_type: AppsFeatureType, values: &PhoneValues, flag_60: bool) -> i64 {
+    if flag_60 {
+        60
+    } else if feature_type == AppsFeatureType::PhoneScreenOnly {
+        if values.os_major.is_some_and(|major| major >= 11) { 60 } else { 30 }
+    } else {
+        0
+    }
+}
+
 /// An audio permission status the permission channel took, as the constant it equals.
 fn audio_status(status: &str) -> &'static str {
     match status {
@@ -615,5 +621,32 @@ fn audio_status(status: &str) -> &'static str {
         "deny" => "deny",
         "disabled" => "disabled",
         _ => "other",
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn phone(os_major: Option<i32>) -> PhoneValues {
+        PhoneValues {
+            mirror_capability: true,
+            remoting: 0,
+            client_model: 1,
+            client_revision: 1,
+            input_injector: true,
+            contract_version: 3.99,
+            os_major,
+        }
+    }
+
+    #[test]
+    fn phone_screen_fps_requests_60_when_supported_with_30_fallback() {
+        assert_eq!(max_main_display_fps(AppsFeatureType::PhoneScreenOnly, &phone(Some(14)), false), 60);
+        assert_eq!(max_main_display_fps(AppsFeatureType::PhoneScreenOnly, &phone(Some(11)), false), 60);
+        assert_eq!(max_main_display_fps(AppsFeatureType::PhoneScreenOnly, &phone(Some(10)), false), 30);
+        assert_eq!(max_main_display_fps(AppsFeatureType::PhoneScreenOnly, &phone(None), false), 30);
+        assert_eq!(max_main_display_fps(AppsFeatureType::PhoneScreenOnly, &phone(Some(10)), true), 60);
+        assert_eq!(max_main_display_fps(AppsFeatureType::MultipleApps, &phone(Some(14)), false), 0);
     }
 }

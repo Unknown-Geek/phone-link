@@ -7,7 +7,7 @@
 use std::collections::HashMap;
 use std::net::SocketAddr;
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, LazyLock, Mutex};
 use std::time::Duration;
 
 use serde_json::{Map, Value};
@@ -19,6 +19,7 @@ use tracing::debug;
 use super::channel::{ChannelError, ChannelLink, RawChannel};
 use super::contract::{IceServers, IceSrtpOffer, MasterKey, ip_srtp_offer, turn_address_usable};
 use super::ice::agent::{Base, IceAgent, IceConfig, TurnServer};
+use super::ice::candidate::NanoPathKind;
 use super::metrics::Aggregators;
 use super::netif::{HostAddress, host_addresses};
 use super::transport::SendMode;
@@ -211,6 +212,37 @@ impl Drop for ConnectObject {
             let _ = self.cmd.send(Command::Close);
         }
     }
+}
+
+/// The nominated transport path of an active Nano connection.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ActiveNanoPath {
+    pub kind: NanoPathKind,
+    pub peer_ip: Option<String>,
+}
+
+impl Default for ActiveNanoPath {
+    fn default() -> Self {
+        Self { kind: NanoPathKind::Idle, peer_ip: None }
+    }
+}
+
+static NEXT_CONNECTION_ID: AtomicU64 = AtomicU64::new(1);
+static ACTIVE_PATHS: LazyLock<Mutex<Vec<(u64, ActiveNanoPath)>>> = LazyLock::new(Mutex::default);
+
+pub(super) fn set_active_path(id: u64, path: ActiveNanoPath) {
+    let mut paths = ACTIVE_PATHS.lock_or_panic();
+    paths.retain(|(existing, _)| *existing != id);
+    paths.push((id, path));
+}
+
+pub(super) fn clear_active_path(id: u64) {
+    ACTIVE_PATHS.lock_or_panic().retain(|(existing, _)| *existing != id);
+}
+
+/// The most recently selected transport path among live Nano connections, or `Idle`.
+pub fn active_path() -> ActiveNanoPath {
+    ACTIVE_PATHS.lock_or_panic().last().map(|(_, path)| path.clone()).unwrap_or_default()
 }
 
 /// An open Nano connection.
@@ -444,6 +476,7 @@ impl Runner {
     ) {
         let (datagram_tx, datagrams) = mpsc::unbounded_channel();
         let mut state = State {
+            connection_id: NEXT_CONNECTION_ID.fetch_add(1, Ordering::Relaxed),
             runner: self,
             cmd_rx,
             offer: Some(offer),

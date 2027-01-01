@@ -323,6 +323,14 @@ impl IceAgent {
     pub fn poll_transmit(&mut self) -> Option<Transmit> {
         self.out.pop_front()
     }
+
+    /// The nominated pair's `(local_kind, remote_kind, remote_address)`, once selected.
+    pub fn selected_pair(&self) -> Option<(CandidateType, CandidateType, SocketAddr)> {
+        let pair = self.pairs.get(self.selected?)?;
+        let local = self.local.get(pair.local)?;
+        let remote = self.remote_candidates.get(pair.remote)?;
+        Some((local.kind, remote.kind, remote.transport_address))
+    }
 }
 
 #[cfg(test)]

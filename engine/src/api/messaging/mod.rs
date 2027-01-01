@@ -770,5 +770,11 @@ impl MessagingApi {
     }
 }
 
+/// Extracts a verification code from message text using the same rules as notification Copy actions.
+#[uniffi::export]
+pub fn find_verification_code(body: String) -> Option<String> {
+    crate::features::shared::auth_code::find_code(&[body.as_str()])
+}
+
 #[cfg(test)]
 mod tests;

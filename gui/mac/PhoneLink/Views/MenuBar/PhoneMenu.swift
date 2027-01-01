@@ -38,6 +38,7 @@ struct PhoneMenu: View {
         }
         Divider()
         Button("Open Phone Link") { navigator.showWindow() }
+        Button("Connection Health…") { navigator.showConnectionHealth() }
         Button("Clipboard Shelf") { clipboardShelf.showPanel() }
         Button("Link Ring") { linkRing.show() }
         Button("Settings…") {

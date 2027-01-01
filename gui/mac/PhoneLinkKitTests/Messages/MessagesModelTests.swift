@@ -1606,3 +1606,51 @@ private final class UndoDelegate: NSObject, NSTextViewDelegate {
     #expect(!undo.undoManager.canUndo, "A's typing does not apply to B's draft")
     #expect(textView.string == "B")
 }
+
+// MARK: - Verification code banner
+
+@MainActor
+@Test func latestIncomingVerificationCodeIsSurfacedCopiedAndDismissed() {
+    let messaging = FakeMessaging()
+    let contacts = FakeContacts()
+    let hub = EngineEventHub()
+    let navigator = AppNavigator()
+    var copied: [String] = []
+
+    let otp1 = message(1, at: 100, incoming: true, body: "Your verification code is 123456")
+    let outgoing = message(2, at: 200, incoming: false, body: "Your verification code is 999999")
+    messaging.data.with {
+        $0.conversations = [conversation(10, [person("+15550100")])]
+        $0.messages[10] = [otp1, outgoing]
+    }
+
+    let model = MessagesModel(
+        api: messaging,
+        contacts: contacts,
+        hub: hub,
+        navigator: navigator,
+        time: MessagesTimeFormatter(now: { testNow }, calendar: utcCalendar),
+        reads: InlineReads(),
+        timing: MessagesTiming(searchDelay: .zero, downloadWait: .seconds(30)),
+        findCode: { findVerificationCode(body: $0) },
+        copyTransientCode: { copied.append($0) }
+    )
+    hub.postStarted()
+    model.select(10)
+
+    let first = model.latestVerificationCode
+    #expect(first?.code == "123456")
+    #expect(first?.messageKey == MessagesMessageKey(kind: .sms, id: 1))
+
+    if let first {
+        model.copyVerificationCode(first)
+        #expect(copied == ["123456"])
+        model.dismissVerificationCode(first)
+        #expect(model.latestVerificationCode == nil)
+    }
+
+    let otp2 = message(3, at: 300, incoming: true, body: "Use OTP 482910 to sign in.")
+    messaging.data.with { $0.messages[10] = [otp1, outgoing, otp2] }
+    hub.post(.messaging(change: .contentChanged(threads: [10])))
+    #expect(model.latestVerificationCode?.code == "482910")
+}

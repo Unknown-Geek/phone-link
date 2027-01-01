@@ -50,6 +50,8 @@ pub enum ErrorKind {
     LaunchFailed,
     PermissionOff,
     Disconnected,
+    /// Another computer or device took over the phone screen session (status code 83).
+    InUseElsewhere,
     /// The computer was idle: streaming paused.
     StreamingPaused,
     TimedOut,
@@ -87,6 +89,7 @@ pub fn error_kind(code: i32) -> (ErrorKind, ErrorAction) {
         code::LAUNCH_FAILED => (K::LaunchFailed, A::Retry),
         code::PC_PERMISSION => (K::PermissionOff, A::AllowAndRetry),
         80 | 81 | 82 | 85 => (K::Disconnected, A::Connect),
+        code::DEVICE_SWITCHED => (K::InUseElsewhere, A::Connect),
         code::PC_IDLE => (K::StreamingPaused, A::Connect),
         257 | 603 => (K::TimedOut, A::Connect),
         267 | 608 => (K::CannotConnectDirectly, A::Retry),

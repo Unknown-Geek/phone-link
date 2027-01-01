@@ -49,6 +49,7 @@ fn error(code: i32) -> MirrorError {
             ErrorKind::LaunchFailed => MirrorErrorKind::LaunchFailed,
             ErrorKind::PermissionOff => MirrorErrorKind::PermissionOff,
             ErrorKind::Disconnected => MirrorErrorKind::Disconnected,
+            ErrorKind::InUseElsewhere => MirrorErrorKind::InUseElsewhere,
             ErrorKind::StreamingPaused => MirrorErrorKind::StreamingPaused,
             ErrorKind::TimedOut => MirrorErrorKind::TimedOut,
             ErrorKind::CannotConnectDirectly => MirrorErrorKind::CannotConnectDirectly,

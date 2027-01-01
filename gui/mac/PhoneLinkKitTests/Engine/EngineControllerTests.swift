@@ -379,6 +379,7 @@ private final class FakeEngine: EngineProtocol, Sendable {
     struct Calls: Equatable {
         var starts = 0
         var refreshes = 0
+        var repairs = 0
         var signOuts = 0
         var responses: [String] = []
         var webSignInCompletions = 0
@@ -412,6 +413,7 @@ private final class FakeEngine: EngineProtocol, Sendable {
     func phoneApps() -> PhoneAppsApi { PhoneAppsApi(noPointer: .init()) }
     func screenMirroring() -> ScreenMirroringApi { ScreenMirroringApi(noPointer: .init()) }
     func pairing() -> PairingApi { PairingApi(noPointer: .init()) }
+    func adbBridge() -> AdbBridgeApi { AdbBridgeApi(noPointer: .init()) }
 
     func notificationResponse(id: String, userInfo: [String: String], response: NotificationResponse) throws {
         calls.withLock { $0.responses.append(id) }
@@ -419,6 +421,23 @@ private final class FakeEngine: EngineProtocol, Sendable {
 
     func refresh() throws {
         calls.withLock { $0.refreshes += 1 }
+    }
+
+    func connectionHealth() -> ConnectionHealthSnapshot {
+        ConnectionHealthSnapshot(
+            relayState: .connected,
+            nanoPath: .directTailscale,
+            selectedPeerIp: "100.64.0.10",
+            lastSignalrPingMs: nil,
+            bluetoothConnected: nil,
+            reconnectAttempts: 0,
+            phoneConnected: !needsPhoneSelection
+        )
+    }
+
+    func repairSession() async throws -> EngineStatus {
+        calls.withLock { $0.repairs += 1 }
+        return status()
     }
 
     func setForeground(foreground: Bool) {}

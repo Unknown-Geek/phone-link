@@ -81,6 +81,8 @@ public final class AppNavigator {
     @ObservationIgnored public var presentPairing: () -> Void = {}
     /// Opens System Settings › Bluetooth (set by the app).
     @ObservationIgnored public var presentBluetoothSettings: () -> Void = {}
+    /// Requests the Connection Health popover to open in the sidebar.
+    public var connectionHealthRequest = false
 
     public init() {}
 
@@ -102,6 +104,11 @@ public final class AppNavigator {
 
     public func openBluetoothSettings() {
         presentBluetoothSettings()
+    }
+
+    public func showConnectionHealth() {
+        connectionHealthRequest = true
+        showWindow()
     }
 
     public func show(_ section: AppSection) {

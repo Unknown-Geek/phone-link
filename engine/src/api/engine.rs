@@ -5,6 +5,7 @@ use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
+use crate::api::adb_bridge::AdbBridgeApi;
 use crate::api::audio::AudioApi;
 use crate::api::calling::CallingApi;
 use crate::api::clipboard::ClipboardApi;
@@ -61,6 +62,61 @@ pub struct EngineStatus {
     pub needs_phone_selection: bool,
 }
 
+/// `SignalR` relay connection state for Connection Health diagnostics.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum RelayConnectionState {
+    Connected,
+    Reconnecting,
+    Disconnected,
+}
+
+impl From<crate::types::HubState> for RelayConnectionState {
+    fn from(state: crate::types::HubState) -> Self {
+        match state {
+            crate::types::HubState::Connected => Self::Connected,
+            crate::types::HubState::Connecting | crate::types::HubState::Reconnecting => Self::Reconnecting,
+            crate::types::HubState::Disconnected => Self::Disconnected,
+        }
+    }
+}
+
+/// Active Nano transport path classification for Connection Health diagnostics.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum NanoPathKind {
+    Idle,
+    DirectLan,
+    DirectTailscale,
+    CloudRelay,
+    OtherDirect,
+}
+
+impl From<crate::nano::ice::candidate::NanoPathKind> for NanoPathKind {
+    fn from(kind: crate::nano::ice::candidate::NanoPathKind) -> Self {
+        match kind {
+            crate::nano::ice::candidate::NanoPathKind::Idle => Self::Idle,
+            crate::nano::ice::candidate::NanoPathKind::DirectLan => Self::DirectLan,
+            crate::nano::ice::candidate::NanoPathKind::DirectTailscale => Self::DirectTailscale,
+            crate::nano::ice::candidate::NanoPathKind::CloudRelay => Self::CloudRelay,
+            crate::nano::ice::candidate::NanoPathKind::OtherDirect => Self::OtherDirect,
+        }
+    }
+}
+
+/// Read-only transport health snapshot. Unmeasured fields stay `None` rather than reporting estimates.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct ConnectionHealthSnapshot {
+    pub relay_state: RelayConnectionState,
+    pub nano_path: NanoPathKind,
+    /// Peer IP of the active Nano path; never log unredacted.
+    pub selected_peer_ip: Option<String>,
+    /// Last measured `SignalR` ping latency in ms, when available.
+    pub last_signalr_ping_ms: Option<u32>,
+    /// Phone Bluetooth link state, when reported by the platform layer.
+    pub bluetooth_connected: Option<bool>,
+    pub reconnect_attempts: u32,
+    pub phone_connected: bool,
+}
+
 /// The engine handle `gui/mac/` holds.
 #[derive(uniffi::Object)]
 pub struct Engine {
@@ -77,6 +133,8 @@ pub struct Engine {
     /// Web sign-ins awaiting the UI's answer (empty unless `edges.web_sign_in` is the event-driven
     /// one built by the `uniffi` constructor).
     web_sign_in_pending: Arc<WebSignInPending>,
+    /// Optional wireless-only ADB bridge (disabled by default).
+    adb_bridge: Arc<phonelink_adb_bridge::AdbBridge>,
 }
 
 impl Engine {
@@ -107,6 +165,7 @@ impl Engine {
             core: Mutex::new(None),
             remote_config: Mutex::new(None),
             web_sign_in_pending,
+            adb_bridge: Arc::new(phonelink_adb_bridge::AdbBridge::new()),
         })
     }
 
@@ -516,6 +575,11 @@ impl Engine {
         PairingApi::new(self)
     }
 
+    /// Optional wireless-only ADB bridge (disabled by default).
+    pub fn adb_bridge(self: Arc<Self>) -> Arc<AdbBridgeApi> {
+        AdbBridgeApi::new(self.adb_bridge.clone())
+    }
+
     /// This computer's device id, the selected phone, and whether that phone is connected.
     ///
     /// Before a start (or while the core is being rebuilt) every field is empty or `false`.
@@ -534,5 +598,62 @@ impl Engine {
                 needs_phone_selection: core.auth.own_client().is_some() && core.phone().is_none(),
             },
         }
+    }
+
+    /// Read-only Connection Health snapshot reflecting the active relay state, nominated Nano path,
+    /// and reconnect attempt count without fabricating unmeasured metrics.
+    pub fn connection_health(&self) -> ConnectionHealthSnapshot {
+        let Some(core) = self.core.lock_or_recover().clone() else {
+            return ConnectionHealthSnapshot {
+                relay_state: RelayConnectionState::Disconnected,
+                nano_path: NanoPathKind::Idle,
+                selected_peer_ip: None,
+                last_signalr_ping_ms: None,
+                bluetooth_connected: None,
+                reconnect_attempts: 0,
+                phone_connected: false,
+            };
+        };
+
+        let phone = core.phone();
+        let env = phone.as_ref().map(|p| p.env).unwrap_or(crate::types::Environment::Prod);
+        let relay = match &core.cdeh {
+            Some(cdeh) => &cdeh.relay,
+            None => &core.relay,
+        };
+        let nano = crate::nano::connection::active_path();
+
+        ConnectionHealthSnapshot {
+            relay_state: relay.hub_state(env).into(),
+            nano_path: nano.kind.into(),
+            selected_peer_ip: nano.peer_ip,
+            last_signalr_ping_ms: None,
+            bluetooth_connected: None,
+            reconnect_attempts: relay.reconnect_attempts(env),
+            phone_connected: core.phone_connected(),
+        }
+    }
+
+    /// Refreshes expired services tokens if possible, closes stale `SignalR` sockets, and re-runs
+    /// connection negotiation without deleting credentials or unpairing the phone.
+    pub async fn repair_session(&self) -> Result<EngineStatus, EngineError> {
+        let core = self.core()?;
+        let env = core.phone().map(|p| p.env).unwrap_or(crate::types::Environment::Prod);
+        let (auth, relay) = match &core.cdeh {
+            Some(cdeh) => (cdeh.auth.clone(), cdeh.relay.clone()),
+            None => (core.auth.clone(), core.relay.clone()),
+        };
+
+        if let Err(e) = auth.services_token_for(env, true).await {
+            tracing::warn!(error = %e, "token refresh during session repair failed; continuing reconnect");
+        }
+
+        crate::seams::HubControl::close(&*relay, env).await;
+        core.system_event(SystemEvent::DidWake);
+        {
+            let _runtime = core.enter_runtime();
+            core.app.trigger(ConnectTrigger::Refresh);
+        }
+        Ok(self.status())
     }
 }

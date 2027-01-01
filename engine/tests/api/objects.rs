@@ -379,3 +379,46 @@ async fn a_phone_below_the_served_minimum_ypp_version_needs_a_link_to_windows_up
     assert!(info.needs_app_update);
     assert!(!info.needs_link_to_windows_update);
 }
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn repair_session_reconnects_a_dropped_session_without_deleting_credentials() {
+    use phonelink_engine::api::engine::{NanoPathKind, RelayConnectionState};
+    use phonelink_engine::seams::HubControl;
+
+    let w = World::new(None).await;
+    let engine = Engine::with_config(w.config(), w.h.edges(), World::feature_edges(), w.h.events.clone());
+    assert_eq!(engine.connection_health().relay_state, RelayConnectionState::Disconnected);
+    assert_eq!(engine.connection_health().nano_path, NanoPathKind::Idle);
+
+    engine.start().await.expect("start");
+    w.connect_phone(|| engine.status().phone_connected).await;
+    assert!(eventually(Duration::from_secs(10), || engine.status().phone_connected).await);
+
+    let own_before = engine.status().own_device_id;
+    let phone_before = engine.status().phone_id;
+    let health_before = engine.connection_health();
+    assert!(health_before.phone_connected);
+    assert_eq!(health_before.relay_state, RelayConnectionState::Connected);
+
+    // Simulate a dropped relay session.
+    let core = engine.current_core().expect("a core");
+    let env = core.phone().expect("phone").env;
+    core.relay.close(env).await;
+    assert!(eventually(Duration::from_secs(10), || !engine.status().phone_connected).await);
+    assert_eq!(engine.connection_health().relay_state, RelayConnectionState::Disconnected);
+
+    // Repair keeps identity and selected phone intact and re-runs negotiation on a new hub session.
+    let wakes_before = w.h.dcg.count("Wake");
+    let repaired = engine.repair_session().await.expect("repair");
+    assert_eq!(repaired.own_device_id, own_before);
+    assert_eq!(repaired.phone_id, phone_before);
+    let session = w.hub.session(1).await;
+    session.send(crate::support::fake_hub::on_connected(Some("westus"), &[]));
+    assert!(
+        eventually(Duration::from_secs(20), || w.h.dcg.count("Wake") > wakes_before).await,
+        "the PC woke the phone"
+    );
+    session.send(crate::support::fake_hub::on_partner_connected(&w.phone_id, rmpv::Value::from("westus")));
+    assert!(eventually(Duration::from_secs(15), || engine.status().phone_connected).await);
+    assert_eq!(engine.connection_health().relay_state, RelayConnectionState::Connected);
+}

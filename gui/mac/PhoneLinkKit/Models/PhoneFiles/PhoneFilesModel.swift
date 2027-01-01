@@ -23,20 +23,29 @@ public final class PhoneFilesModel {
     private let api: any PhoneFilesApiProtocol
     private let finderURL: @MainActor () async -> URL?
     private let open: @MainActor (URL) -> Void
+    private let reconcileDomains: @MainActor () -> Void
 
     public convenience init(api: any PhoneFilesApiProtocol, hub: EngineEventHub, domains: PhoneFilesDomains) {
-        self.init(api: api, hub: hub, finderURL: { await domains.userVisibleURL() }, open: { NSWorkspace.shared.open($0) })
+        self.init(
+            api: api,
+            hub: hub,
+            finderURL: { await domains.userVisibleURL() },
+            open: { NSWorkspace.shared.open($0) },
+            reconcileDomains: { domains.reconcile() }
+        )
     }
 
     init(
         api: any PhoneFilesApiProtocol,
         hub: EngineEventHub,
         finderURL: @escaping @MainActor () async -> URL?,
-        open: @escaping @MainActor (URL) -> Void
+        open: @escaping @MainActor (URL) -> Void,
+        reconcileDomains: @escaping @MainActor () -> Void = {}
     ) {
         self.api = api
         self.finderURL = finderURL
         self.open = open
+        self.reconcileDomains = reconcileDomains
 
         hub.onEvent { [weak self] event in
             guard case let .phoneFiles(change) = event else {
@@ -64,6 +73,12 @@ public final class PhoneFilesModel {
         } catch {
             log.error("phone-files state not read: \(error: error)")
         }
+    }
+
+    /// Re-reads state and asks the Finder File Provider domain manager to reconcile registration.
+    public func recheckIntegration() {
+        reload()
+        reconcileDomains()
     }
 
     /// The phone serves its files to this Mac: the section shows.

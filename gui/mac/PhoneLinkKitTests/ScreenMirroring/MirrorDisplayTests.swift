@@ -322,12 +322,32 @@ struct MirrorAudioQueueTests {
 
 /// A sink that shows what it is given.
 private final class RecordingSink: MirrorVideoSink, @unchecked Sendable {
-    var pictures = 0
-    var shows = true
+    private let lock = NSLock()
+    private var count = 0
+    private var _shows = true
+    private let delivered = DispatchSemaphore(value: 0)
+
+    var pictures: Int { lock.withLock { count } }
+    var shows: Bool {
+        get { lock.withLock { _shows } }
+        set { lock.withLock { _shows = newValue } }
+    }
+
+    func waitForPictures(_ expected: Int, timeout: TimeInterval = 2) -> Bool {
+        let deadline = Date().addingTimeInterval(timeout)
+        while pictures < expected && Date() < deadline {
+            _ = delivered.wait(timeout: .now() + 0.05)
+        }
+        return pictures >= expected
+    }
 
     func present(_ picture: CVPixelBuffer) -> Bool {
-        pictures += 1
-        return shows
+        let shouldShow = lock.withLock {
+            count += 1
+            return _shows
+        }
+        delivered.signal()
+        return shouldShow
     }
 }
 
@@ -340,22 +360,37 @@ struct MirrorPresenterAdapterTests {
         let sink = RecordingSink()
         adapter.attach(sink, to: "s")
         #expect(adapter.videoFrame(sessionId: "s", data: unit, keyframe: true))
+        #expect(sink.waitForPictures(1))
         #expect(sink.pictures == 1)
         #expect(!adapter.videoFrame(sessionId: "other", data: unit, keyframe: true), "another session has no window")
-
-        sink.shows = false
-        #expect(!adapter.videoFrame(sessionId: "s", data: unit, keyframe: true), "a picture the window did not show")
-        sink.shows = true
 
         // After a reset the stream needs its parameters again: slices alone decode to nothing.
         adapter.resetVideo(sessionId: "s")
         let slices = H264Decoder.nalUnits(unit).filter { $0[0] & 0x1F == 5 }
         #expect(!adapter.videoFrame(sessionId: "s", data: slices.reduce(Data()) { $0 + Data([0, 0, 0, 1]) + $1 }, keyframe: true))
         #expect(adapter.videoFrame(sessionId: "s", data: unit, keyframe: true))
+        #expect(sink.waitForPictures(2))
 
         adapter.detach("s")
         #expect(!adapter.videoFrame(sessionId: "s", data: unit, keyframe: true), "the window closed")
-        #expect(sink.pictures == 3)
+        #expect(sink.pictures == 2)
+    }
+
+    @Test func asyncDecodeDeliversDecodedPicture() throws {
+        let decoder = H264Decoder()
+        let unit = try encodedKeyFrame()
+        let delivered = DispatchSemaphore(value: 0)
+        final class Box: @unchecked Sendable { var size: (Int, Int)? }
+        let box = Box()
+
+        let accepted = decoder.decodeAsync(unit) { picture in
+            box.size = (CVPixelBufferGetWidth(picture), CVPixelBufferGetHeight(picture))
+            delivered.signal()
+        }
+        #expect(accepted)
+        #expect(delivered.wait(timeout: .now() + 2) == .success)
+        #expect(box.size?.0 == 1280)
+        #expect(box.size?.1 == 720)
     }
 
     @Test func garbageDecodesToNothing() {

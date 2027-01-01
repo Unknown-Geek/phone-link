@@ -9,6 +9,11 @@ import SwiftUI
 struct MainWindow: View {
     @Environment(EngineController.self) private var controller
     @Environment(AppNavigator.self) private var navigator
+    @AppStorage(PreferenceKeys.messagesCompactLayout) private var messagesCompactLayout = false
+
+    private var isCompactMessages: Bool {
+        controller.phase == .running && navigator.section == .messages && messagesCompactLayout
+    }
 
     var body: some View {
         @Bindable var navigator = navigator
@@ -16,13 +21,7 @@ struct MainWindow: View {
             if controller.phase == .running {
                 switch navigator.section {
                 case .messages:
-                    NavigationSplitView {
-                        Sidebar(selection: $navigator.section)
-                    } content: {
-                        ConversationListColumn()
-                    } detail: {
-                        ConversationDetailColumn()
-                    }
+                    MessagesWorkspace(selection: $navigator.section, compactLayout: $messagesCompactLayout)
                 case .notifications:
                     NavigationSplitView {
                         Sidebar(selection: $navigator.section)
@@ -65,8 +64,165 @@ struct MainWindow: View {
             }
         }
         // Room for the sidebar, a list and a readable conversation; and for the phone area, four
-        // sections, a transfer and what plays, all at once.
-        .frame(minWidth: 1000, minHeight: 640)
+        // sections, a transfer and what plays, all at once. Compact Messages hides the sidebar.
+        .frame(minWidth: isCompactMessages ? 380 : 1000, minHeight: isCompactMessages ? 560 : 640)
+    }
+}
+
+/// Messages workspace supporting Wide Split View (3 columns), Compact Mode (single-column push/pop
+/// without the app sidebar), and optional isolated web messaging tabs.
+private struct MessagesWorkspace: View {
+    @Binding var selection: AppSection
+    @Binding var compactLayout: Bool
+    @Environment(MessagesModel.self) private var messages
+    @Environment(AppNavigator.self) private var navigator
+    @AppStorage(PreferenceKeys.webGoogleMessagesEnabled) private var googleMessagesEnabled = false
+    @AppStorage(PreferenceKeys.webWhatsAppEnabled) private var whatsappEnabled = false
+    @AppStorage(PreferenceKeys.messagesActiveWebTab) private var activeWebTabRaw = WebMessagingTab.sms.rawValue
+    @State private var showingCompactDetail = false
+
+    private var enabledTabs: [WebMessagingTab] {
+        WebMessagingSettings.enabledTabs(googleMessages: googleMessagesEnabled, whatsapp: whatsappEnabled)
+    }
+
+    private var activeTab: WebMessagingTab {
+        let selected = WebMessagingTab(rawValue: activeWebTabRaw) ?? .sms
+        return WebMessagingSettings.effectiveTab(
+            selected: selected,
+            googleMessages: googleMessagesEnabled,
+            whatsapp: whatsappEnabled
+        )
+    }
+
+    private var tabBinding: Binding<WebMessagingTab> {
+        Binding(
+            get: { activeTab },
+            set: { activeWebTabRaw = $0.rawValue }
+        )
+    }
+
+    var body: some View {
+        Group {
+            if compactLayout {
+                compactBody
+            } else {
+                splitBody
+            }
+        }
+        .toolbar {
+            ToolbarItem(placement: .automatic) {
+                Button {
+                    compactLayout.toggle()
+                } label: {
+                    Label(
+                        compactLayout ? String(localized: "Wide Split View") : String(localized: "Compact Mode"),
+                        systemImage: compactLayout ? "sidebar.left" : "rectangle.leadinghalf.inset.filled"
+                    )
+                }
+                .help(compactLayout ? String(localized: "Wide Split View") : String(localized: "Compact Mode"))
+            }
+        }
+        .onChange(of: navigator.conversationRequest, initial: true) { _, request in
+            guard let request else { return }
+            activeWebTabRaw = WebMessagingTab.sms.rawValue
+            if compactLayout {
+                messages.select(request)
+                showingCompactDetail = true
+                navigator.conversationRequest = nil
+            }
+        }
+        .onChange(of: navigator.messageRequest, initial: true) { _, request in
+            guard let request else { return }
+            activeWebTabRaw = WebMessagingTab.sms.rawValue
+            if compactLayout {
+                messages.write(to: request)
+                showingCompactDetail = true
+                navigator.messageRequest = nil
+            }
+        }
+        .onChange(of: messages.detail) { oldValue, newValue in
+            if compactLayout, newValue != nil, newValue != oldValue {
+                showingCompactDetail = true
+            } else if newValue == nil {
+                showingCompactDetail = false
+            }
+        }
+        .onChange(of: compactLayout) { _, isCompact in
+            if isCompact {
+                showingCompactDetail = messages.detail != nil
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var tabPickerBar: some View {
+        if enabledTabs.count > 1 {
+            VStack(spacing: 0) {
+                Picker("Messaging Provider", selection: tabBinding) {
+                    ForEach(enabledTabs) { tab in
+                        Text(tab.title).tag(tab)
+                    }
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .padding(.horizontal, 12)
+                .padding(.vertical, 8)
+                Divider()
+            }
+            .background(.bar)
+        }
+    }
+
+    private var splitBody: some View {
+        NavigationSplitView {
+            Sidebar(selection: $selection)
+        } content: {
+            if activeTab == .sms {
+                VStack(spacing: 0) {
+                    tabPickerBar
+                    ConversationListColumn()
+                }
+            } else {
+                VStack(spacing: 0) {
+                    tabPickerBar
+                    ContentUnavailableView(
+                        activeTab.title,
+                        systemImage: "globe",
+                        description: Text("Showing \(activeTab.title) in the detail pane.")
+                    )
+                }
+                .navigationSplitViewColumnWidth(min: 220, ideal: 260, max: 320)
+            }
+        } detail: {
+            if activeTab == .sms {
+                ConversationDetailColumn()
+            } else {
+                WebMessagingTabView(tab: activeTab)
+                    .id(activeTab)
+            }
+        }
+    }
+
+    private var compactBody: some View {
+        VStack(spacing: 0) {
+            tabPickerBar
+            if activeTab == .sms {
+                NavigationStack {
+                    ConversationListColumn(isCompact: true)
+                        .navigationDestination(isPresented: $showingCompactDetail) {
+                            ConversationDetailColumn()
+                        }
+                }
+                .onChange(of: showingCompactDetail) { wasShowing, isShowing in
+                    if wasShowing && !isShowing && messages.detail != nil {
+                        messages.select(nil)
+                    }
+                }
+            } else {
+                WebMessagingTabView(tab: activeTab)
+                    .id(activeTab)
+            }
+        }
     }
 }
 

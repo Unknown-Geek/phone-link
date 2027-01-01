@@ -12,8 +12,17 @@ public protocol MirrorVideoSink: AnyObject, Sendable {
 /// scaled the same way both ways to fit the layer and centred in it. `present` is called on the
 /// decoding thread; the layer's renderer takes buffers from any thread.
 public final class MirrorVideoLayer: MirrorVideoSink, @unchecked Sendable {
+    private struct FormatKey: Equatable {
+        let width: Int
+        let height: Int
+        let pixelFormat: OSType
+    }
+
     public let layer: AVSampleBufferDisplayLayer
     private let renderer: AVSampleBufferVideoRenderer
+    private let formatLock = NSLock()
+    private var cachedFormatKey: FormatKey?
+    private var cachedFormat: CMVideoFormatDescription?
 
     @MainActor
     public init() {
@@ -24,7 +33,8 @@ public final class MirrorVideoLayer: MirrorVideoSink, @unchecked Sendable {
     }
 
     public func present(_ picture: CVPixelBuffer) -> Bool {
-        guard let sample = Self.immediateSample(picture) else { return false }
+        let format = formatDescription(for: picture)
+        guard let format, let sample = Self.immediateSample(picture, format: format) else { return false }
         if renderer.status == .failed || renderer.requiresFlushToResumeDecoding {
             renderer.flush()
         }
@@ -32,12 +42,46 @@ public final class MirrorVideoLayer: MirrorVideoSink, @unchecked Sendable {
         return renderer.status != .failed
     }
 
+    private func formatDescription(for picture: CVPixelBuffer) -> CMVideoFormatDescription? {
+        let key = FormatKey(
+            width: CVPixelBufferGetWidth(picture),
+            height: CVPixelBufferGetHeight(picture),
+            pixelFormat: CVPixelBufferGetPixelFormatType(picture)
+        )
+        if let existing = formatLock.withLock({ cachedFormatKey == key ? cachedFormat : nil }) {
+            return existing
+        }
+        var created: CMVideoFormatDescription?
+        guard CMVideoFormatDescriptionCreateForImageBuffer(
+            allocator: kCFAllocatorDefault,
+            imageBuffer: picture,
+            formatDescriptionOut: &created
+        ) == noErr, let created else {
+            return nil
+        }
+        formatLock.withLock {
+            cachedFormatKey = key
+            cachedFormat = created
+        }
+        return created
+    }
+
     /// `picture` as a sample the layer shows as soon as it gets it.
-    static func immediateSample(_ picture: CVPixelBuffer) -> CMSampleBuffer? {
-        var format: CMVideoFormatDescription?
-        guard CMVideoFormatDescriptionCreateForImageBuffer(allocator: kCFAllocatorDefault, imageBuffer: picture, formatDescriptionOut: &format) == noErr,
-              let format
-        else { return nil }
+    static func immediateSample(_ picture: CVPixelBuffer, format: CMVideoFormatDescription? = nil) -> CMSampleBuffer? {
+        let resolved: CMVideoFormatDescription
+        if let format {
+            resolved = format
+        } else {
+            var created: CMVideoFormatDescription?
+            guard CMVideoFormatDescriptionCreateForImageBuffer(
+                allocator: kCFAllocatorDefault,
+                imageBuffer: picture,
+                formatDescriptionOut: &created
+            ) == noErr, let created else {
+                return nil
+            }
+            resolved = created
+        }
 
         var timing = CMSampleTimingInfo(
             duration: .invalid,
@@ -48,7 +92,7 @@ public final class MirrorVideoLayer: MirrorVideoSink, @unchecked Sendable {
         guard CMSampleBufferCreateReadyWithImageBuffer(
             allocator: kCFAllocatorDefault,
             imageBuffer: picture,
-            formatDescription: format,
+            formatDescription: resolved,
             sampleTiming: &timing,
             sampleBufferOut: &sample
         ) == noErr, let sample else { return nil }

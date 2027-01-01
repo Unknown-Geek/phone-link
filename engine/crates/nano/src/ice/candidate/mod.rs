@@ -80,6 +80,46 @@ impl AddressType {
     }
 }
 
+/// The selected transport path of a Nano connection, for Connection Health diagnostics.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum NanoPathKind {
+    Idle,
+    DirectLan,
+    DirectTailscale,
+    CloudRelay,
+    OtherDirect,
+}
+
+/// Returns whether `ip` belongs to Tailscale's CGNAT (`100.64.0.0/10`) or ULA prefixes
+/// (`fd7a::/48` and `fd7a:115c:a1e0::/48`).
+pub fn is_tailscale(ip: IpAddr) -> bool {
+    match ip {
+        IpAddr::V4(v4) => {
+            let o = v4.octets();
+            o[0] == 100 && (o[1] & 0xC0) == 64
+        }
+        IpAddr::V6(v6) => {
+            let s = v6.segments();
+            s[0] == 0xFD7A && ((s[1] == 0 && s[2] == 0) || (s[1] == 0x115C && s[2] == 0xA1E0))
+        }
+    }
+}
+
+/// Classifies the selected candidate pair into a user-facing transport path.
+/// Tailscale ranges are checked before generic private/unicast classifications.
+pub fn classify_path(local_kind: CandidateType, remote_kind: CandidateType, remote_ip: IpAddr) -> NanoPathKind {
+    if local_kind == CandidateType::Relayed || remote_kind == CandidateType::Relayed {
+        return NanoPathKind::CloudRelay;
+    }
+    if is_tailscale(remote_ip) {
+        return NanoPathKind::DirectTailscale;
+    }
+    match classify(remote_ip) {
+        AddressType::Private | AddressType::LinkLocal => NanoPathKind::DirectLan,
+        _ => NanoPathKind::OtherDirect,
+    }
+}
+
 /// Classifies `ip` as the agents do.
 pub fn classify(ip: IpAddr) -> AddressType {
     match ip {

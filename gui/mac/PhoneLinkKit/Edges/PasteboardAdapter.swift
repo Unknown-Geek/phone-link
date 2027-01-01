@@ -74,4 +74,18 @@ public final class PasteboardAdapter: ClipboardPasteboard {
     public func sourceApp() -> PasteboardSourceApp? {
         readSourceApp()
     }
+
+    /// Writes `text` marked transient so clipboard history and cross-device sync ignore it.
+    /// The transient marker goes first so a refused marker leaves no plain text behind.
+    @discardableResult
+    public static func writeTransientText(_ text: String, to pasteboard: any ClipboardPasteboard) -> Bool {
+        let representations = [
+            ClipboardPasteboardData(uti: "org.nspasteboard.TransientType", data: Data()),
+            ClipboardPasteboardData(uti: "public.utf8-plain-text", data: Data(text.utf8)),
+        ]
+        guard let written = try? pasteboard.write(representations: representations) else {
+            return false
+        }
+        return written.failure == nil
+    }
 }

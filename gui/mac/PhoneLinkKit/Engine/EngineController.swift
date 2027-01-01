@@ -80,6 +80,7 @@ public final class EngineController {
     public let hotspot: any HotspotApiProtocol
     public let phoneApi: any PhoneApiProtocol
     public let pairing: any PairingApiProtocol
+    public let adbBridge: any AdbBridgeApiProtocol
 
     /// Called when the phone asks to bring the window forward (with its `ms-phone:` URI).
     public var onBringWindowForward: ((String) -> Void)?
@@ -123,9 +124,28 @@ public final class EngineController {
         hotspot = engine.hotspot()
         phoneApi = engine.phone()
         pairing = engine.pairing()
+        adbBridge = engine.adbBridge()
 
         hub.onEvent { [weak self] event in
             self?.handle(event)
+        }
+    }
+
+    /// Read-only transport health snapshot from the engine.
+    public func connectionHealth() -> ConnectionHealthSnapshot {
+        engine.connectionHealth()
+    }
+
+    /// Refreshes tokens if possible, closes stale SignalR sockets, and re-runs negotiation without
+    /// deleting credentials or unpairing the phone. Returns an error message on failure.
+    public func repairSession() async -> String? {
+        do {
+            _ = try await engine.repairSession()
+            reloadPhone()
+            return nil
+        } catch {
+            logger.error("session repair failed: \(error: error)")
+            return UserText.describe(error)
         }
     }
 

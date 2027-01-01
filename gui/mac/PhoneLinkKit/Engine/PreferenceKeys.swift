@@ -34,4 +34,33 @@ public enum PreferenceKeys {
     /// Whether system banners and sounds are skipped while the phone's Do Not Disturb is on (default
     /// off). The in-app list and badge always update.
     public static let silenceNotificationsDuringPhoneDnd = "silenceNotificationsDuringPhoneDnd"
+    /// Whether Messages hides the app sidebar and uses a single-column push/pop stack (default off).
+    public static let messagesCompactLayout = "messagesCompactLayout"
+    /// Whether incoming verification codes offered by notifications are copied transiently to the
+    /// Mac clipboard automatically (default off).
+    public static let autoCopyVerificationCodes = "autoCopyVerificationCodes"
+    /// Whether the optional Google Messages for Web tab is enabled in Messages (default off).
+    public static let webGoogleMessagesEnabled = "webGoogleMessagesEnabled"
+    /// Whether the optional WhatsApp Web tab is enabled in Messages (default off).
+    public static let webWhatsAppEnabled = "webWhatsAppEnabled"
+    /// The active tab in Messages (`WebMessagingTab` raw value, default `sms`).
+    public static let messagesActiveWebTab = "messagesActiveWebTab"
+    /// Enables the optional wireless-only ADB bridge (default off).
+    public static let adbBridgeEnabled = "adbBridgeEnabled"
+    /// Optional user-supplied remote wireless ADB target (`100.64.x.x:port`, `[fd7a::1]:port`, or MagicDNS).
+    public static let adbRemoteTarget = "adbRemoteTarget"
+    /// File size threshold (MB) above which transfers route over wireless ADB when connected (default 100).
+    public static let adbLargeFileThresholdMB = "adbLargeFileThresholdMB"
+    /// Mirroring mode: `native` (Link to Windows nano, default) or `adb` (wireless scrcpy H.264).
+    public static let adbMirrorMode = "adbMirrorMode"
+    /// User-supplied path to a `scrcpy`-compatible server JAR (no binary is bundled).
+    public static let adbScrcpyJarPath = "adbScrcpyJarPath"
+    /// Resolution cap in ADB mode: `1080p` (default) or `720p`.
+    public static let adbMirrorResolution = "adbMirrorResolution"
+    /// Target video bitrate in Mbps for ADB wireless mirroring (default 12).
+    public static let adbMirrorBitrateMbps = "adbMirrorBitrateMbps"
+    /// Whether ADB mirroring asks the phone to turn its physical screen off.
+    public static let adbMirrorTurnScreenOff = "adbMirrorTurnScreenOff"
+    /// Whether ADB mirroring asks the phone to stay awake.
+    public static let adbMirrorStayAwake = "adbMirrorStayAwake"
 }

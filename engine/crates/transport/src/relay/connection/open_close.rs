@@ -187,6 +187,7 @@ impl HubConnection {
             let mut inner = self.inner();
             inner.epoch += 1;
             inner.state = HubState::Disconnected;
+            inner.reconnect_attempts = 0;
             inner.reconnect.take()
         };
 
@@ -207,6 +208,7 @@ impl HubConnection {
     /// `Closed`: remove all partners (`LocalHubDisconnect`), forget the resolved region and the
     /// `OnConnected` payload, report `Disconnected`. The caller logs why the connection closed.
     pub(super) fn closed_reaction(&self) {
+        self.inner().reconnect_attempts = 0;
         self.presence.deactivate(PartnerDisconnectReason::LocalHubDisconnect, true);
         self.emit_state(HubState::Disconnected);
     }
@@ -222,6 +224,7 @@ impl HubConnection {
             inner.state = HubState::Connected;
             inner.session = Some(session.clone());
             inner.reconnect = None;
+            inner.reconnect_attempts = 0;
             session
         };
 
@@ -295,6 +298,10 @@ impl HubConnection {
                     tracing::warn!(env = %env, %error, attempt = previous_attempts + 1, "hub reconnect attempt failed");
                     last_was_429 = error.is_429();
                     previous_attempts += 1;
+                    let mut inner = self.inner();
+                    if inner.epoch == epoch && !cancel.is_cancelled() {
+                        inner.reconnect_attempts = u32::try_from(previous_attempts).unwrap_or(u32::MAX);
+                    }
                 }
             }
         }

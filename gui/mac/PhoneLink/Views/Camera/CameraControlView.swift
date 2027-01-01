@@ -128,11 +128,15 @@ struct CameraControlView: View {
                 .resizable()
                 .frame(width: 160, height: 160)
         }
-        switch status.errorAction {
-        case .refresh: Button("Reconnect") { model.errorAction() }
-        case .requestPermissions: Button("Send Request to Phone") { model.errorAction() }
-        case .close: Button("Close") { model.errorAction() }
-        case .none: EmptyView()
+        if status.error == .cameraInUse || status.error == .maxCamerasInUse {
+            Button("Try Taking Over") { model.takeOver() }
+        } else {
+            switch status.errorAction {
+            case .refresh: Button("Reconnect") { model.errorAction() }
+            case .requestPermissions: Button("Send Request to Phone") { model.errorAction() }
+            case .close: Button("Close") { model.errorAction() }
+            case .none: EmptyView()
+            }
         }
     }
 

@@ -99,3 +99,23 @@ fn description_rules() {
         DescriptionError::NoCandidates
     );
 }
+
+#[test]
+fn path_classification_handles_tailscale_lan_relay_and_other() {
+    use CandidateType as C;
+    use NanoPathKind as P;
+
+    assert_eq!(classify_path(C::Host, C::Host, ip("100.64.0.1")), P::DirectTailscale);
+    assert_eq!(classify_path(C::ServerReflexive, C::PeerReflexive, ip("100.127.255.254")), P::DirectTailscale);
+    assert_eq!(classify_path(C::Host, C::Host, ip("fd7a::1")), P::DirectTailscale);
+    assert_eq!(classify_path(C::Host, C::Host, ip("fd7a:115c:a1e0::1")), P::DirectTailscale);
+    assert_eq!(classify_path(C::Host, C::Host, ip("100.63.255.255")), P::OtherDirect);
+    assert_eq!(classify_path(C::Host, C::Host, ip("192.168.1.5")), P::DirectLan);
+    assert_eq!(classify_path(C::Host, C::Host, ip("10.0.0.2")), P::DirectLan);
+    assert_eq!(classify_path(C::Host, C::Host, ip("172.16.5.4")), P::DirectLan);
+    assert_eq!(classify_path(C::Host, C::Host, ip("169.254.1.2")), P::DirectLan);
+    assert_eq!(classify_path(C::Host, C::Host, ip("fe80::1")), P::DirectLan);
+    assert_eq!(classify_path(C::Relayed, C::Host, ip("100.64.0.1")), P::CloudRelay);
+    assert_eq!(classify_path(C::Host, C::Relayed, ip("192.168.1.5")), P::CloudRelay);
+    assert_eq!(classify_path(C::ServerReflexive, C::ServerReflexive, ip("203.0.113.5")), P::OtherDirect);
+}

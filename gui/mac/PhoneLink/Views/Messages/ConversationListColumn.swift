@@ -7,6 +7,7 @@ import SwiftUI
 /// section of their own — or the state that stands in for them: messages off on this Mac, not allowed
 /// on the phone, the first sync, or none at all.
 struct ConversationListColumn: View {
+    var isCompact = false
     @Environment(MessagesModel.self) private var model
     @Environment(EngineController.self) private var controller
     @Environment(\.undoManager) private var undoManager
@@ -37,7 +38,7 @@ struct ConversationListColumn: View {
                 Text("The message you're writing and its recipients will be deleted.")
             }
             // Outermost: under `searchable` and `toolbar` the split view left the column at its minimum.
-            .navigationSplitViewColumnWidth(min: 260, ideal: 300, max: 420)
+            .modifier(SplitColumnWidthModifier(active: !isCompact))
     }
 
     @ViewBuilder
@@ -251,6 +252,19 @@ private struct MessagesRowText: View {
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .lineLimit(2)
+        }
+    }
+}
+
+/// Applies the split-view column width only when hosted inside `NavigationSplitView`.
+private struct SplitColumnWidthModifier: ViewModifier {
+    let active: Bool
+
+    func body(content: Content) -> some View {
+        if active {
+            content.navigationSplitViewColumnWidth(min: 260, ideal: 300, max: 420)
+        } else {
+            content
         }
     }
 }

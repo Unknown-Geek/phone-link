@@ -285,31 +285,31 @@ Agents working on this repository must **not** perform any of the following:
 
 Execute these work packages sequentially or in parallel along non-overlapping file boundaries. Every work package ends with a passing `just check`.
 
-* **WP-1 (Rust + FFI): Clipboard History Store and UniFFI API (FR-01.1)**
+* ~~**WP-1 (Rust + FFI): Clipboard History Store and UniFFI API (FR-01.1)**~~ ✅
   * *Touches:* `engine/crates/clipboard/`, `engine/src/api/clipboard.rs`, `gui/mac/PhoneLinkKit/Edges/PasteboardAdapter.swift`, `engine/tests/`.
   * *Exit Gate:* `just engine-lint`, `just engine-test`, `just engine-bindings`, and `PasteboardAdapterTests` pass.
-* **WP-2 (macOS UI): Clipboard Shelf Panel and Global Hotkey Manager (FR-01.2)**
+* ~~**WP-2 (macOS UI): Clipboard Shelf Panel and Global Hotkey Manager (FR-01.2)**~~ ✅
   * *Touches:* `gui/mac/PhoneLink/App/GlobalHotKeyManager.swift`, `gui/mac/PhoneLinkKit/Models/Clipboard/`, `gui/mac/PhoneLink/Views/ClipboardShelf/`, `gui/mac/PhoneLink/App/AppDelegate.swift`.
   * *Exit Gate:* `just check` passes; Shelf unit tests pass.
-* **WP-3 (macOS UI): Link Ring HUD and Temporary Collection Tray (FR-02)**
+* ~~**WP-3 (macOS UI): Link Ring HUD and Temporary Collection Tray (FR-02)**~~ ✅
   * *Depends on:* WP-2 (`GlobalHotKeyManager`, `ClipboardShelfModel`).
   * *Touches:* `gui/mac/PhoneLinkKit/Models/LinkRing/`, `gui/mac/PhoneLink/Views/LinkRing/`, `PhoneMenu.swift`, `AppDelegate.swift`.
   * *Exit Gate:* `just check` passes; staging tray clear-on-quit and batch-send tests pass.
-* **WP-4 (macOS Controls): Earbud Switcher, Webcam Tile, and Follow-Phone-DND (FR-04)**
+* ~~**WP-4 (macOS Controls): Earbud Switcher, Webcam Tile, and Follow-Phone-DND (FR-04)**~~ ✅
   * *Touches:* `PhoneControlTiles.swift`, `BluetoothEarbudSwitcher.swift`, `EarbudSwitcherModel.swift`, `NotificationsModel.swift`, `SettingsGeneralPane.swift`, `SettingsNotificationsPane.swift`.
   * *Exit Gate:* `just check` passes; mocked `IOBluetooth` and DND suppression tests pass.
-* **WP-5 (macOS Extensions): Finder Share Extension and Inbound Drop Toast (FR-03)**
+* ~~**WP-5 (macOS Extensions): Finder Share Extension and Inbound Drop Toast (FR-03)**~~ ✅
   * *Touches:* `gui/mac/PhoneShareExtension/`, `gui/mac/PhoneLink.xcodeproj`, `PhoneFilesXPC.swift` (or new `PhoneShareXPC.swift`), `InboundFileBanner.swift`, `FileTransferModel.swift`.
   * *Exit Gate:* `just check` passes; Xcode archive build succeeds with valid App Group entitlements and staging cleanup verified.
-* **WP-6 (macOS Messages): Compact Mode, OTP Quick Copy, and Isolated Web Tabs (FR-05)**
+* ~~**WP-6 (macOS Messages): Compact Mode, OTP Quick Copy, and Isolated Web Tabs (FR-05)**~~ ✅
   * *Touches:* `MainWindow.swift`, `ConversationDetailColumn.swift`, `WebMessagingTabView.swift`, `SettingsMessagesPane.swift`.
   * *Exit Gate:* `just check` passes; WebView data-store isolation verified.
-* **WP-7 (Rust + macOS): Connection Health Inspector, Tailscale Path Labels, Repair Session, and Duo Mode Polish (FR-06, FR-08)**
+* ~~**WP-7 (Rust + macOS): Connection Health Inspector, Tailscale Path Labels, Repair Session, and Duo Mode Polish (FR-06, FR-08)**~~ ✅
   * *Touches:* `engine/crates/nano/src/metrics/`, `engine/src/api/engine.rs`, `EngineController.swift`, `ConnectionHealthPopover.swift`, `ScreenMirroringModel.swift`, `ConnectedCameraModel.swift`.
   * *Exit Gate:* `just check` passes; tests verify `DirectLan`, `DirectTailscale` (`100.64.0.0/10`, `fd7a::/48`), and `CloudRelay` classification plus simulated disconnect/repair.
-* **WP-8 (Optional Phase 3): Hybrid `adb-bridge` Crate with Tailscale/MagicDNS Support (FR-07)**
+* ~~**WP-8 (Optional Phase 3): Hybrid `adb-bridge` Crate with Tailscale/MagicDNS Support (FR-07)**~~ ✅ *(Wireless-only foundation implemented — no USB/`nusb`, zero new external crates; live SPAKE2+ pairing/TLS `STLS` handshake and live `scrcpy` stream runner remain follow-up once pairing crates are approved)*
   * *Touches:* `engine/crates/adb-bridge/`, `engine/Cargo.toml`, `engine/src/api/`, `FileTransferModel.swift`, `ScreenMirroringModel.swift`, `SettingsAdvancedPane.swift`.
   * *Exit Gate:* `just check` passes with ADB disabled by default, mocked USB > LAN > Tailscale routing priority tests passing, MagicDNS bypassing mDNS, and non-Tailscale public IP warning verified.
-* **WP-9 (macOS + Rust): Native Link to Windows Mirroring Smoothness (FR-09)**
+* ~~**WP-9 (macOS + Rust): Native Link to Windows Mirroring Smoothness (FR-09)**~~ ✅
   * *Touches:* `gui/mac/PhoneLinkKit/Edges/Camera/H264Decoder.swift`, `engine/crates/screen-mirroring/src/runtime/setup.rs`, `engine/crates/nano/src/channel/video/mod.rs`, and the relevant `windows.rs` format logging site.
   * *Exit Gate:* `just check` and `just gui-build` pass; tests cover Annex-B scanning, asynchronous decode delivery, H.264 format selection, and the 1080p/720p resolution bounds. On a supported phone, verify the negotiated config requests up to 60 fps and logs the chosen format; verify decode delivery does not wait synchronously per frame.

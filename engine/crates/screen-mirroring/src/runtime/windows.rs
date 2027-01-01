@@ -150,6 +150,14 @@ impl Inner {
             };
             match event {
                 Some(VideoEvent::Ready { format, .. }) | Some(VideoEvent::FormatChanged(format)) => {
+                    info!(
+                        session = %id,
+                        width = format.width,
+                        height = format.height,
+                        fps = format.fps,
+                        codec = format.codec,
+                        "mirroring video format negotiated"
+                    );
                     self.with_session(&id, |s| s.display.video_size((format.width, format.height)));
                 }
                 Some(VideoEvent::Frame(frame)) => {

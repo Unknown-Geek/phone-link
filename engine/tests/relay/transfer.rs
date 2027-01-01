@@ -16,7 +16,7 @@ use fixtures::{Harness, PHONE, RecordingPacketSink, drain_events, next_event, ph
 use phonelink_engine::codec::dcg_packet::Fragment;
 use phonelink_engine::codec::hub::{HubMessage, MultiplexPacket, method};
 use phonelink_engine::config::EngineConfig;
-use phonelink_engine::seams::{HubControl, HubLink, RelayEvent};
+use phonelink_engine::seams::{HubLink, RelayEvent};
 use phonelink_engine::tap::{Direction, TapLayer};
 use phonelink_engine::types::{Environment, HubSendResult, HubState, TraceContext};
 use rmpv::Value;

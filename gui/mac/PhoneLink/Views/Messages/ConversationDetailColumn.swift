@@ -68,8 +68,17 @@ private struct MessagesDetailView: View {
     var body: some View {
         VStack(spacing: 0) {
             main
+                .overlay(alignment: .bottom) {
+                    if let banner = model.latestVerificationCode {
+                        VerificationCodePill(banner: banner)
+                            .padding(.horizontal, 16)
+                            .padding(.bottom, 10)
+                            .transition(.move(edge: .bottom).combined(with: .opacity))
+                    }
+                }
             MessagesComposerBar(onEscape: model.detail == .newMessage ? { model.cancelNewMessage() } : nil)
         }
+        .animation(.easeOut(duration: 0.18), value: model.latestVerificationCode)
         .safeAreaInset(edge: .top, spacing: 0) {
             header
         }
@@ -159,5 +168,49 @@ private struct MessagesConversationHeader: View {
               !recipient.address.contains("@")
         else { return nil }
         return recipient.address
+    }
+}
+
+/// Floating pill offering one-click transient copy of the latest detected verification code.
+private struct VerificationCodePill: View {
+    let banner: MessagesVerificationCode
+    @Environment(MessagesModel.self) private var model
+    @State private var copied = false
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Button {
+                model.copyVerificationCode(banner)
+                copied = true
+            } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: copied ? "checkmark.circle.fill" : "key.fill")
+                        .foregroundStyle(copied ? .green : .accentColor)
+                    Text(copied ? String(localized: "Copied \(banner.code)") : String(localized: "Copy Code \(banner.code)"))
+                        .font(.callout.weight(.medium))
+                        .monospacedDigit()
+                }
+            }
+            .buttonStyle(.plain)
+
+            Button {
+                model.dismissVerificationCode(banner)
+            } label: {
+                Image(systemName: "xmark")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.secondary)
+            }
+            .buttonStyle(.plain)
+            .help("Dismiss")
+            .accessibilityLabel("Dismiss")
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 7)
+        .background(.regularMaterial, in: Capsule())
+        .overlay(Capsule().strokeBorder(.separator, lineWidth: 0.5))
+        .shadow(color: .black.opacity(0.12), radius: 6, y: 2)
+        .onChange(of: banner) { _, _ in
+            copied = false
+        }
     }
 }

@@ -10,8 +10,57 @@ final class H264Decoder {
     private var sps: Data?
     private var pps: Data?
 
+    /// Requests hardware-accelerated VideoToolbox decoding while permitting software fallback.
+    static var hardwareDecoderSpecification: CFDictionary {
+        [
+            kVTVideoDecoderSpecification_EnableHardwareAcceleratedVideoDecoder: kCFBooleanTrue as Any,
+        ] as CFDictionary
+    }
+
     /// The picture `unit` decodes to; `nil` for a unit without slices or one that does not decode.
     func decode(_ unit: Data) -> CVPixelBuffer? {
+        guard let (session, sample) = prepareSample(unit) else { return nil }
+
+        // The output handler runs before the wait below returns, and only this call reads the picture.
+        final class Decoded: @unchecked Sendable { var picture: CVPixelBuffer? }
+        let decoded = Decoded()
+        let status = VTDecompressionSessionDecodeFrame(session, sampleBuffer: sample, flags: [], infoFlagsOut: nil) { status, _, image, _, _ in
+            if status == noErr {
+                decoded.picture = image
+            }
+        }
+
+        VTDecompressionSessionWaitForAsynchronousFrames(session)
+        if status == kVTInvalidSessionErr {
+            reset()
+        }
+        return decoded.picture
+    }
+
+    /// Submits `unit` for asynchronous VideoToolbox decompression without blocking on completion.
+    /// Returns `true` when the frame was accepted for decoding (decoded pictures arrive on `onFrame`).
+    func decodeAsync(_ unit: Data, onFrame: @escaping @Sendable (CVPixelBuffer) -> Void) -> Bool {
+        guard let (session, sample) = prepareSample(unit) else { return false }
+
+        let status = VTDecompressionSessionDecodeFrame(
+            session,
+            sampleBuffer: sample,
+            flags: [._EnableAsynchronousDecompression],
+            infoFlagsOut: nil
+        ) { status, _, image, _, _ in
+            if status == noErr, let image {
+                onFrame(image)
+            }
+        }
+
+        if status == kVTInvalidSessionErr {
+            reset()
+            return false
+        }
+        return status == noErr
+    }
+
+    private func prepareSample(_ unit: Data) -> (VTDecompressionSession, CMSampleBuffer)? {
         var slices: [Data] = []
         var parameters = false
         for nal in Self.nalUnits(unit) {
@@ -33,21 +82,7 @@ final class H264Decoder {
 
         guard !slices.isEmpty, let session, let format else { return nil }
         guard let sample = Self.sample(slices, format: format) else { return nil }
-
-        // The output handler runs before the wait below returns, and only this call reads the picture.
-        final class Decoded: @unchecked Sendable { var picture: CVPixelBuffer? }
-        let decoded = Decoded()
-        let status = VTDecompressionSessionDecodeFrame(session, sampleBuffer: sample, flags: [], infoFlagsOut: nil) { status, _, image, _, _ in
-            if status == noErr {
-                decoded.picture = image
-            }
-        }
-
-        VTDecompressionSessionWaitForAsynchronousFrames(session)
-        if status == kVTInvalidSessionErr {
-            reset()
-        }
-        return decoded.picture
+        return (session, sample)
     }
 
     /// Forgets the stream: the next unit must carry its parameters.
@@ -95,7 +130,7 @@ final class H264Decoder {
         let created = VTDecompressionSessionCreate(
             allocator: kCFAllocatorDefault,
             formatDescription: description,
-            decoderSpecification: nil,
+            decoderSpecification: Self.hardwareDecoderSpecification,
             imageBufferAttributes: attributes as CFDictionary,
             outputCallback: nil,
             decompressionSessionOut: &session
@@ -108,23 +143,29 @@ final class H264Decoder {
     }
 
     /// The NAL units of an Annex-B byte stream, without their start codes.
+    /// Scans directly over `data`'s raw bytes without copying the whole frame into a `[UInt8]`.
     static func nalUnits(_ data: Data) -> [Data] {
-        let bytes = [UInt8](data)
-        var starts: [(code: Int, payload: Int)] = []
-        var i = 0
-        while i + 2 < bytes.count {
-            if bytes[i] == 0, bytes[i + 1] == 0, bytes[i + 2] == 1 {
-                let code = i > 0 && bytes[i - 1] == 0 ? i - 1 : i
-                starts.append((code, i + 3))
-                i += 3
-            } else {
-                i += 1
+        guard data.count >= 3 else { return [] }
+        return data.withUnsafeBytes { raw in
+            let bytes = raw.bindMemory(to: UInt8.self)
+            var starts: [(code: Int, payload: Int)] = []
+            var i = 0
+            while i + 2 < bytes.count {
+                if bytes[i] == 0, bytes[i + 1] == 0, bytes[i + 2] == 1 {
+                    let code = i > 0 && bytes[i - 1] == 0 ? i - 1 : i
+                    starts.append((code, i + 3))
+                    i += 3
+                } else {
+                    i += 1
+                }
             }
-        }
 
-        return starts.enumerated().compactMap { index, start in
-            let end = index + 1 < starts.count ? starts[index + 1].code : bytes.count
-            return end > start.payload ? Data(bytes[start.payload ..< end]) : nil
+            guard let base = bytes.baseAddress else { return [] }
+            return starts.enumerated().compactMap { index, start in
+                let end = index + 1 < starts.count ? starts[index + 1].code : bytes.count
+                guard end > start.payload else { return nil }
+                return Data(bytes: base.advanced(by: start.payload), count: end - start.payload)
+            }
         }
     }
 

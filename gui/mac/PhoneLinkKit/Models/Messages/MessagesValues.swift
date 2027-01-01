@@ -163,6 +163,17 @@ public struct MessagesMessageKey: Hashable, Sendable {
     public let id: Int64
 }
 
+/// A verification code extracted from an incoming message, shown as a quick-copy pill.
+public struct MessagesVerificationCode: Equatable, Sendable {
+    public let messageKey: MessagesMessageKey
+    public let code: String
+
+    public init(messageKey: MessagesMessageKey, code: String) {
+        self.messageKey = messageKey
+        self.code = code
+    }
+}
+
 /// One message of a transcript with what the transcript shows around it.
 public struct MessagesTranscriptRow: Identifiable, Equatable, Sendable {
     public let message: Message

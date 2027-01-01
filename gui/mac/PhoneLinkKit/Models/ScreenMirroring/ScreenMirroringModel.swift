@@ -275,6 +275,15 @@ public final class ScreenMirroringModel {
             perform("Couldn't Dismiss the Error", "mirroring error not dismissed") { try $0.dismissError(sessionId: id) }
         case .retry:
             perform("Couldn't Connect", "mirroring not retried") { try $0.retry() }
+        case .takeOver:
+            let wasPhoneScreen = session(id)?.phoneScreen ?? true
+            windows.remove(id)
+            call("stale mirroring session not closed before takeover") { try $0.closeSession(sessionId: id) }
+            if wasPhoneScreen {
+                perform("Couldn't Connect", "mirroring takeover failed") { try $0.retry() }
+            } else {
+                perform("Couldn't Reopen the App", "app mirroring takeover failed") { try $0.reopen(sessionId: id) }
+            }
         case .allowAndRetry:
             guard var settings = status?.settings else { return }
             settings.allowApps = true

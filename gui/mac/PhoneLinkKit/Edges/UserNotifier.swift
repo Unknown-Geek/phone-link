@@ -56,9 +56,16 @@ public final class UserNotifier: NSObject, SystemNotifier, UNUserNotificationCen
         var responseHandler: (@Sendable (String, [String: String], NotificationResponse) -> Void)?
         /// Dropped before reaching the center while it returns `true`.
         var shouldSuppressPost: (@Sendable () -> Bool)?
+        /// Called with a verification code carried by a notification's `userInfo["copyCode"]`.
+        var autoCopyVerificationCode: (@Sendable (String) -> Void)?
         /// The registered categories by identifier.
         var categories: [String: UNNotificationCategory] = [:]
+        /// Registration order of OTP-specific categories so `categories` stays bounded.
+        var otpCategoryOrder: [String] = []
     }
+
+    static let copyCodeActionID = "copyCode"
+    static let maxOtpCategories = 16
 
     /// How long the engine's thread waits for the center to answer a post or an authorization query.
     static let centerTimeout: TimeInterval = 2
@@ -82,10 +89,35 @@ public final class UserNotifier: NSObject, SystemNotifier, UNUserNotificationCen
         set { state.withLockUnchecked { $0.shouldSuppressPost = newValue } }
     }
 
+    /// When set and a notification carries a verification code in `userInfo["copyCode"]`, invoked
+    /// so an opt-in preference can copy it transiently to the pasteboard.
+    public var autoCopyVerificationCode: (@Sendable (String) -> Void)? {
+        get { state.withLockUnchecked { $0.autoCopyVerificationCode } }
+        set { state.withLockUnchecked { $0.autoCopyVerificationCode = newValue } }
+    }
+
     /// Whether a post is dropped: only when the user asked to follow the phone's Do Not Disturb and
     /// the phone reports it on.
     public static func shouldSuppress(silenceDuringPhoneDnd: Bool, phoneDndActive: Bool) -> Bool {
         silenceDuringPhoneDnd && phoneDndActive
+    }
+
+    /// Extracts the verification code carried by `userInfo["copyCode"]`, if non-empty.
+    static func verificationCode(in userInfo: [String: String]) -> String? {
+        guard let raw = userInfo[copyCodeActionID]?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !raw.isEmpty
+        else { return nil }
+        return raw
+    }
+
+    /// Rewrites the generic `Copy` action title to `Copy Code <code>` when a code is present.
+    static func formattedActions(_ actions: [NotificationAction], userInfo: [String: String]) -> [NotificationAction] {
+        guard let code = verificationCode(in: userInfo) else { return actions }
+        let title = String(localized: "Copy Code \(code)")
+        return actions.map { action in
+            guard action.id == copyCodeActionID else { return action }
+            return NotificationAction(id: action.id, title: title, textInput: action.textInput)
+        }
     }
 
     /// Becomes the UNUserNotificationCenter delegate and asks for authorization (alert, sound, badge).
@@ -106,6 +138,11 @@ public final class UserNotifier: NSObject, SystemNotifier, UNUserNotificationCen
     // MARK: - SystemNotifier
 
     public func post(notification: SystemNotification) throws {
+        if let code = Self.verificationCode(in: notification.userInfo) {
+            let autoCopy = state.withLockUnchecked { $0.autoCopyVerificationCode }
+            autoCopy?(code)
+        }
+
         let suppress = state.withLockUnchecked { $0.shouldSuppressPost }
         if suppress?() == true {
             logger.debug("notification not posted while following the phone's Do Not Disturb")
@@ -123,7 +160,10 @@ public final class UserNotifier: NSObject, SystemNotifier, UNUserNotificationCen
             content.sound = .default
         }
 
-        content.categoryIdentifier = register(notification.actions)
+        let actions = Self.formattedActions(notification.actions, userInfo: notification.userInfo)
+        let isOtpCategory = Self.verificationCode(in: notification.userInfo) != nil
+            && actions.contains { $0.id == Self.copyCodeActionID }
+        content.categoryIdentifier = register(actions, isOtpCategory: isOtpCategory)
         if let image = notification.image, let attachment = Self.attachment(image) {
             content.attachments = [attachment]
         }
@@ -238,11 +278,24 @@ public final class UserNotifier: NSObject, SystemNotifier, UNUserNotificationCen
     /// The identifier of the category for `actions`, registered with the center the first time
     /// the layout appears. The center is called under the lock so that a later registration never
     /// overtakes an earlier one with a smaller set.
-    private func register(_ actions: [NotificationAction]) -> String {
+    private func register(_ actions: [NotificationAction], isOtpCategory: Bool = false) -> String {
         let identifier = Self.categoryIdentifier(for: actions)
         state.withLockUnchecked { state in
-            guard state.categories[identifier] == nil else { return }
+            if state.categories[identifier] != nil {
+                if isOtpCategory {
+                    state.otpCategoryOrder.removeAll { $0 == identifier }
+                    state.otpCategoryOrder.append(identifier)
+                }
+                return
+            }
             state.categories[identifier] = Self.category(identifier: identifier, actions: actions)
+            if isOtpCategory {
+                state.otpCategoryOrder.append(identifier)
+                while state.otpCategoryOrder.count > Self.maxOtpCategories {
+                    let evicted = state.otpCategoryOrder.removeFirst()
+                    state.categories.removeValue(forKey: evicted)
+                }
+            }
             UNUserNotificationCenter.current().setNotificationCategories(Set(state.categories.values))
         }
         return identifier

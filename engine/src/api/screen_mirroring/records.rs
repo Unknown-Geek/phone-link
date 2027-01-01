@@ -128,6 +128,8 @@ pub enum MirrorErrorKind {
     LaunchFailed,
     PermissionOff,
     Disconnected,
+    /// Another computer or device took over the phone screen session (status code 83).
+    InUseElsewhere,
     /// The computer was idle for its display-off time: streaming paused (its button resumes, as Connect).
     StreamingPaused,
     TimedOut,
