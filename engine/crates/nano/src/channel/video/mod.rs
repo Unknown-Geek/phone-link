@@ -405,37 +405,6 @@ impl VideoCore {
         self.on_packet_at(payload, now_ms());
     }
 
-    /// Earliest time (`now_ms` clock) when a waiting complete frame passes its defragment timeout.
-    pub fn next_defrag_deadline_ms(&self) -> Option<u64> {
-        if !self.streaming {
-            return None;
-        }
-        self.frames
-            .iter()
-            .filter(|(id, f)| **id != self.expected && !newer(self.expected, **id) && f.completed_ms.is_some())
-            .map(|(id, f)| {
-                let timeout = if self.keyframe_pending.is_some_and(|k| newer(*id, k)) {
-                    DEFRAG_KEYFRAME_TIMEOUT_MS
-                } else {
-                    DEFRAG_FRAME_TIMEOUT_MS
-                };
-                f.completed_ms.unwrap_or(0).saturating_add(timeout).saturating_add(1)
-            })
-            .min()
-    }
-
-    pub fn on_defrag_timeout(&mut self) {
-        self.on_defrag_timeout_at(now_ms());
-    }
-
-    /// Flushes waiting complete frames whose defragment timeout has passed, without waiting for
-    /// another inbound packet.
-    pub fn on_defrag_timeout_at(&mut self, now: u64) {
-        if self.streaming {
-            self.deliver_complete(now);
-        }
-    }
-
     /// One inbound payload at `now` (ms on [`now_ms`]'s clock); complete frames are then delivered.
     /// A malformed packet stops the stream (`StopStream` when it was streaming) and fails the channel,
     /// which its owner then closes.
@@ -506,7 +475,7 @@ impl VideoCore {
         // A handshake while streaming is the phone's after a reinitialize: it sends no frames until
         // StartStream comes again.
         let restart = std::mem::take(&mut self.start_pending) || self.streaming;
-        debug!(?format, ?formats, restart, "Nano video handshake done");
+        debug!(?format, restart, "Nano video handshake done");
         self.events.push(VideoEvent::Ready {
             handshake: ServerHandshake { width, height, fps, reference_timestamp_ms, formats },
             format,
@@ -730,35 +699,15 @@ impl VideoTarget {
 
         let (reader_core, reader_sender) = (core.clone(), sender.clone());
         tokio::spawn(async move {
-            enum Step {
-                Item(RawInbound),
-                DefragTimeout,
-            }
-
             let mut queued = early.into_iter();
             loop {
-                let step = match queued.next() {
-                    Some(i) => Step::Item(i),
-                    None => {
-                        let deadline = reader_core.lock_or_panic().next_defrag_deadline_ms();
-                        let sleep_fut = async {
-                            match deadline {
-                                Some(at) => {
-                                    let wait = std::time::Duration::from_millis(at.saturating_sub(now_ms()));
-                                    tokio::time::sleep(wait).await;
-                                }
-                                None => std::future::pending().await,
-                            }
-                        };
-                        tokio::select! {
-                            item = inbound.recv() => Step::Item(item.unwrap_or(RawInbound::Closed)),
-                            () = sleep_fut => Step::DefragTimeout,
-                        }
-                    }
+                let item = match queued.next() {
+                    Some(i) => i,
+                    None => inbound.recv().await.unwrap_or(RawInbound::Closed),
                 };
 
-                match step {
-                    Step::Item(RawInbound::Data { payload, .. }) => {
+                match item {
+                    RawInbound::Data { payload, .. } => {
                         let (out, evs, failed) = {
                             let mut c = reader_core.lock_or_panic();
                             c.on_packet(&payload);
@@ -776,20 +725,8 @@ impl VideoTarget {
                             return;
                         }
                     }
-                    Step::DefragTimeout => {
-                        let (out, evs) = {
-                            let mut c = reader_core.lock_or_panic();
-                            c.on_defrag_timeout();
-                            (c.take_output(), c.take_events())
-                        };
-
-                        flush(&reader_sender, out);
-                        for e in evs {
-                            let _ = tx.send(e);
-                        }
-                    }
-                    Step::Item(RawInbound::Opened) => {}
-                    Step::Item(RawInbound::Closed) => {
+                    RawInbound::Opened => {}
+                    RawInbound::Closed => {
                         let _ = tx.send(VideoEvent::Closed);
                         return;
                     }

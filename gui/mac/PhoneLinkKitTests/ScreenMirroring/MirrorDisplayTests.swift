@@ -1,11 +1,9 @@
 import AVFoundation
 import CoreGraphics
-import CoreMedia
 import CoreVideo
 import Foundation
 import PhoneLinkEngine
 import Testing
-import VideoToolbox
 @testable import PhoneLinkKit
 
 struct MirrorDisplayTests {
@@ -188,8 +186,6 @@ struct OpusPacketTests {
         #expect(OpusPacket.sampleCount([12 << 3 | 3, 3], sampleRate: 48000) == 1440)
         // CELT 2.5 ms (config 16).
         #expect(OpusPacket.sampleCount([16 << 3], sampleRate: 48000) == 120)
-        // Zero-copy Data overload matches array overload.
-        #expect(OpusPacket.sampleCount(Data([12 << 3 | 3, 3]), sampleRate: 48000) == 1440)
     }
 
     @Test func malformedPacketsHaveNoLength() {
@@ -389,134 +385,6 @@ struct MirrorPresenterAdapterTests {
 
         let accepted = decoder.decodeAsync(unit) { picture in
             box.size = (CVPixelBufferGetWidth(picture), CVPixelBufferGetHeight(picture))
-            delivered.signal()
-        }
-        #expect(accepted)
-        #expect(delivered.wait(timeout: .now() + 2) == .success)
-        #expect(box.size?.0 == 1280)
-        #expect(box.size?.1 == 720)
-    }
-
-    @Test func h264NonIdrSliceDoesNotTriggerHevcSwitch() throws {
-        let decoder = H264Decoder()
-        let keyframe = try encodedKeyFrame()
-        let first = DispatchSemaphore(value: 0)
-        #expect(decoder.decodeAsync(keyframe) { _ in first.signal() })
-        #expect(first.wait(timeout: .now() + 2) == .success)
-
-        // 0x41 = H.264 non-IDR slice (nal_ref_idc = 2, type = 1), whose upper 7 bits match HEVC VPS (32).
-        // Submitting it must keep the H.264 session alive rather than clearing SPS/PPS for HEVC.
-        let pSlice = Data([0, 0, 0, 1, 0x41, 0x9A, 0x22, 0x00, 0x01])
-        #expect(decoder.decodeAsync(pSlice) { _ in })
-
-        // Encode a real H.264 sequence (keyframe + P-frames) and verify every frame is accepted.
-        var created: VTCompressionSession?
-        VTCompressionSessionCreate(
-            allocator: nil, width: 1280, height: 720, codecType: kCMVideoCodecType_H264,
-            encoderSpecification: nil, imageBufferAttributes: nil, compressedDataAllocator: nil,
-            outputCallback: nil, refcon: nil, compressionSessionOut: &created
-        )
-        let session = try #require(created)
-        VTSessionSetProperty(session, key: kVTCompressionPropertyKey_AllowFrameReordering, value: kCFBooleanFalse)
-        final class Units: @unchecked Sendable { var list: [Data] = [] }
-        let units = Units()
-        let startCode = Data([0, 0, 0, 1])
-
-        for frameIndex in 0 ..< 4 {
-            let props: CFDictionary? = frameIndex == 0 ? [kVTEncodeFrameOptionKey_ForceKeyFrame: true] as CFDictionary : nil
-            let pts = CMTime(value: Int64(frameIndex), timescale: 30)
-            let status = VTCompressionSessionEncodeFrame(
-                session, imageBuffer: picture(height: 720), presentationTimeStamp: pts, duration: .invalid,
-                frameProperties: props, infoFlagsOut: nil
-            ) { status, _, sample in
-                guard status == noErr, let sample, let format = CMSampleBufferGetFormatDescription(sample) else { return }
-                var unit = Data()
-                if frameIndex == 0 {
-                    var count = 0
-                    CMVideoFormatDescriptionGetH264ParameterSetAtIndex(format, parameterSetIndex: 0, parameterSetPointerOut: nil, parameterSetSizeOut: nil, parameterSetCountOut: &count, nalUnitHeaderLengthOut: nil)
-                    for index in 0 ..< count {
-                        var pointer: UnsafePointer<UInt8>?
-                        var size = 0
-                        CMVideoFormatDescriptionGetH264ParameterSetAtIndex(format, parameterSetIndex: index, parameterSetPointerOut: &pointer, parameterSetSizeOut: &size, parameterSetCountOut: nil, nalUnitHeaderLengthOut: nil)
-                        unit += startCode + Data(bytes: pointer!, count: size)
-                    }
-                }
-                let block = CMSampleBufferGetDataBuffer(sample)!
-                var length = 0
-                var data: UnsafeMutablePointer<CChar>?
-                CMBlockBufferGetDataPointer(block, atOffset: 0, lengthAtOffsetOut: nil, totalLengthOut: &length, dataPointerOut: &data)
-                let bytes = Data(bytes: data!, count: length)
-                var offset = 0
-                while offset + 4 <= bytes.count {
-                    let size = bytes[offset ..< offset + 4].reduce(0) { $0 << 8 | Int($1) }
-                    unit += startCode + bytes[offset + 4 ..< offset + 4 + size]
-                    offset += 4 + size
-                }
-                units.list.append(unit)
-            }
-            #expect(status == noErr)
-        }
-        VTCompressionSessionCompleteFrames(session, untilPresentationTimeStamp: .invalid)
-        VTCompressionSessionInvalidate(session)
-        #expect(units.list.count == 4)
-
-        let streamDecoder = H264Decoder()
-        let decoded = DispatchSemaphore(value: 0)
-        for unit in units.list {
-            #expect(streamDecoder.decodeAsync(unit) { _ in decoded.signal() })
-        }
-        for _ in 0 ..< 4 {
-            #expect(decoded.wait(timeout: .now() + 2) == .success)
-        }
-    }
-
-    @Test func asyncDecodeDecodesHevcKeyframe() throws {
-        var created: VTCompressionSession?
-        VTCompressionSessionCreate(
-            allocator: nil, width: 1280, height: 720, codecType: kCMVideoCodecType_HEVC,
-            encoderSpecification: nil, imageBufferAttributes: nil, compressedDataAllocator: nil,
-            outputCallback: nil, refcon: nil, compressionSessionOut: &created
-        )
-        let session = try #require(created)
-        final class Unit: @unchecked Sendable { var data = Data() }
-        let unit = Unit()
-        let startCode = Data([0, 0, 0, 1])
-
-        let status = VTCompressionSessionEncodeFrame(
-            session, imageBuffer: picture(height: 720), presentationTimeStamp: .zero, duration: .invalid,
-            frameProperties: [kVTEncodeFrameOptionKey_ForceKeyFrame: true] as CFDictionary, infoFlagsOut: nil
-        ) { status, _, sample in
-            guard status == noErr, let sample, let format = CMSampleBufferGetFormatDescription(sample) else { return }
-            var count = 0
-            CMVideoFormatDescriptionGetHEVCParameterSetAtIndex(format, parameterSetIndex: 0, parameterSetPointerOut: nil, parameterSetSizeOut: nil, parameterSetCountOut: &count, nalUnitHeaderLengthOut: nil)
-            for index in 0 ..< count {
-                var pointer: UnsafePointer<UInt8>?
-                var size = 0
-                CMVideoFormatDescriptionGetHEVCParameterSetAtIndex(format, parameterSetIndex: index, parameterSetPointerOut: &pointer, parameterSetSizeOut: &size, parameterSetCountOut: nil, nalUnitHeaderLengthOut: nil)
-                unit.data += startCode + Data(bytes: pointer!, count: size)
-            }
-            let block = CMSampleBufferGetDataBuffer(sample)!
-            var length = 0
-            var data: UnsafeMutablePointer<CChar>?
-            CMBlockBufferGetDataPointer(block, atOffset: 0, lengthAtOffsetOut: nil, totalLengthOut: &length, dataPointerOut: &data)
-            let bytes = Data(bytes: data!, count: length)
-            var offset = 0
-            while offset + 4 <= bytes.count {
-                let size = bytes[offset ..< offset + 4].reduce(0) { $0 << 8 | Int($1) }
-                unit.data += startCode + bytes[offset + 4 ..< offset + 4 + size]
-                offset += 4 + size
-            }
-        }
-        #expect(status == noErr)
-        VTCompressionSessionCompleteFrames(session, untilPresentationTimeStamp: .invalid)
-        VTCompressionSessionInvalidate(session)
-
-        let decoder = H264Decoder()
-        let delivered = DispatchSemaphore(value: 0)
-        final class Box: @unchecked Sendable { var size: (Int, Int)? }
-        let box = Box()
-        let accepted = decoder.decodeAsync(unit.data) { image in
-            box.size = (CVPixelBufferGetWidth(image), CVPixelBufferGetHeight(image))
             delivered.signal()
         }
         #expect(accepted)

@@ -201,7 +201,8 @@ final class MirrorAudioPlayer: @unchecked Sendable {
     }
 
     private func decodeOpus(_ frame: Data) -> AVAudioPCMBuffer? {
-        guard let samples = OpusPacket.sampleCount(frame, sampleRate: sampleRate),
+        let bytes = [UInt8](frame)
+        guard let samples = OpusPacket.sampleCount(bytes, sampleRate: sampleRate),
               let pcm = AVAudioPCMBuffer(pcmFormat: output, frameCapacity: AVAudioFrameCount(samples))
         else {
             log.debug("opus frame dropped; it is no packet")
@@ -215,17 +216,13 @@ final class MirrorAudioPlayer: @unchecked Sendable {
         }
         opusDecoders[samples] = decoder
 
-        let packet = AVAudioCompressedBuffer(format: input, packetCapacity: 1, maximumPacketSize: frame.count)
-        frame.withUnsafeBytes { raw in
-            if let base = raw.baseAddress, raw.count > 0 {
-                packet.data.copyMemory(from: base, byteCount: raw.count)
-            }
-        }
+        let packet = AVAudioCompressedBuffer(format: input, packetCapacity: 1, maximumPacketSize: bytes.count)
+        bytes.withUnsafeBytes { packet.data.copyMemory(from: $0.baseAddress!, byteCount: bytes.count) }
         packet.packetDescriptions?.pointee = AudioStreamPacketDescription(
-            mStartOffset: 0, mVariableFramesInPacket: 0, mDataByteSize: UInt32(frame.count)
+            mStartOffset: 0, mVariableFramesInPacket: 0, mDataByteSize: UInt32(bytes.count)
         )
         packet.packetCount = 1
-        packet.byteLength = UInt32(frame.count)
+        packet.byteLength = UInt32(bytes.count)
 
         final class Once: @unchecked Sendable { var given = false }
         let once = Once()
@@ -261,27 +258,25 @@ final class MirrorAudioPlayer: @unchecked Sendable {
               let out = buffer.floatChannelData
         else { return nil }
 
-        frame.withUnsafeBytes { raw in
-            let bytes = raw.bindMemory(to: UInt8.self)
-            for index in 0 ..< frames * channels {
-                let offset = index * bytesPerSample
-                let value: Float
-                switch (bytesPerSample, isFloat) {
-                case (4, true):
-                    let bits = UInt32(bytes[offset]) | UInt32(bytes[offset + 1]) << 8 | UInt32(bytes[offset + 2]) << 16 | UInt32(bytes[offset + 3]) << 24
-                    value = Float(bitPattern: bits)
-                case (4, false):
-                    let bits = UInt32(bytes[offset]) | UInt32(bytes[offset + 1]) << 8 | UInt32(bytes[offset + 2]) << 16 | UInt32(bytes[offset + 3]) << 24
-                    value = Float(Int32(bitPattern: bits)) / 2_147_483_648
-                case (3, _):
-                    let bits = UInt32(bytes[offset]) << 8 | UInt32(bytes[offset + 1]) << 16 | UInt32(bytes[offset + 2]) << 24
-                    value = Float(Int32(bitPattern: bits)) / 2_147_483_648
-                default:
-                    let bits = UInt16(bytes[offset]) | UInt16(bytes[offset + 1]) << 8
-                    value = Float(Int16(bitPattern: bits)) / 32768
-                }
-                out[index % channels][index / channels] = value
+        let bytes = [UInt8](frame)
+        for index in 0 ..< frames * channels {
+            let offset = index * bytesPerSample
+            let value: Float
+            switch (bytesPerSample, isFloat) {
+            case (4, true):
+                let bits = UInt32(bytes[offset]) | UInt32(bytes[offset + 1]) << 8 | UInt32(bytes[offset + 2]) << 16 | UInt32(bytes[offset + 3]) << 24
+                value = Float(bitPattern: bits)
+            case (4, false):
+                let bits = UInt32(bytes[offset]) | UInt32(bytes[offset + 1]) << 8 | UInt32(bytes[offset + 2]) << 16 | UInt32(bytes[offset + 3]) << 24
+                value = Float(Int32(bitPattern: bits)) / 2_147_483_648
+            case (3, _):
+                let bits = UInt32(bytes[offset]) << 8 | UInt32(bytes[offset + 1]) << 16 | UInt32(bytes[offset + 2]) << 24
+                value = Float(Int32(bitPattern: bits)) / 2_147_483_648
+            default:
+                let bits = UInt16(bytes[offset]) | UInt16(bytes[offset + 1]) << 8
+                value = Float(Int16(bitPattern: bits)) / 32768
             }
+            out[index % channels][index / channels] = value
         }
 
         buffer.frameLength = AVAudioFrameCount(frames)

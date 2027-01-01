@@ -8,7 +8,7 @@ import VideoToolbox
 
 /// A 1280 × `height` NV12 picture whose luma rows carry their row number and whose chroma rows carry
 /// 100 + their row number.
-func picture(height: Int) -> CVPixelBuffer {
+private func picture(height: Int) -> CVPixelBuffer {
     var created: CVPixelBuffer?
     let attributes: [CFString: Any] = [kCVPixelBufferIOSurfacePropertiesKey: [:] as CFDictionary]
     CVPixelBufferCreate(kCFAllocatorDefault, 1280, height, PhoneCameraShared.pixelFormat, attributes as CFDictionary, &created)

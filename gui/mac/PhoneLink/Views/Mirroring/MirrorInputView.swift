@@ -72,7 +72,6 @@ final class MirrorInputView: NSView {
     /// The drag over the view entered while the window took drops; it left when the window stopped
     /// taking them.
     private var dragInside = false
-    nonisolated(unsafe) private var screenObserver: NSObjectProtocol?
     /// The file promises of the phone's files being dragged out (a promise holds its delegate weakly).
     private lazy var promises = MirrorPhoneDragPromises { [weak self, sessionId] dataId, url in
         guard let model = await self?.model else { throw CocoaError(.userCancelled) }
@@ -103,12 +102,6 @@ final class MirrorInputView: NSView {
     @available(*, unavailable)
     required init?(coder: NSCoder) {
         fatalError("not used from a nib")
-    }
-
-    deinit {
-        if let screenObserver {
-            NotificationCenter.default.removeObserver(screenObserver)
-        }
     }
 
     // MARK: - Layout
@@ -186,28 +179,7 @@ final class MirrorInputView: NSView {
 
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
-        if let screenObserver {
-            NotificationCenter.default.removeObserver(screenObserver)
-            self.screenObserver = nil
-        }
-
-        guard let window else {
-            video.detachDisplayLink()
-            return
-        }
-
-        window.makeFirstResponder(self)
-        video.attachDisplayLink(to: self)
-        screenObserver = NotificationCenter.default.addObserver(
-            forName: NSWindow.didChangeScreenNotification,
-            object: window,
-            queue: .main
-        ) { [weak self] _ in
-            MainActor.assumeIsolated {
-                guard let self, self.window != nil else { return }
-                self.video.attachDisplayLink(to: self)
-            }
-        }
+        window?.makeFirstResponder(self)
     }
 
     /// The window lost the keyboard focus: the engine released what was held.

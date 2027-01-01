@@ -2,18 +2,11 @@ import CoreMedia
 import Foundation
 import VideoToolbox
 
-/// Decodes the phone's H.264 or H.265 (HEVC) stream, one Annex-B access unit at a time: a unit
-/// carrying parameter sets (re)configures the decoder; a unit with slices decodes to an NV12 picture.
+/// Decodes the phone's H.264 stream, one Annex-B access unit at a time: a unit carrying SPS and PPS
+/// (re)configures the decoder; a unit with slices decodes to an NV12 picture.
 final class H264Decoder {
-    private enum Codec {
-        case h264
-        case hevc
-    }
-
-    private var codec: Codec = .h264
     private var session: VTDecompressionSession?
     private var format: CMVideoFormatDescription?
-    private var vps: Data?
     private var sps: Data?
     private var pps: Data?
 
@@ -68,82 +61,18 @@ final class H264Decoder {
     }
 
     private func prepareSample(_ unit: Data) -> (VTDecompressionSession, CMSampleBuffer)? {
-        let ranges = Self.nalRanges(unit)
-        var sliceRanges: [Range<Int>] = []
-        sliceRanges.reserveCapacity(ranges.count)
+        var slices: [Data] = []
         var parameters = false
-
-        unit.withUnsafeBytes { raw in
-            let bytes = raw.bindMemory(to: UInt8.self)
-            guard let base = bytes.baseAddress else { return }
-
-            func isHevcParameterSet(_ range: Range<Int>, type: UInt8) -> Bool {
-                guard range.count >= 3 else { return false }
-                let b0 = bytes[range.lowerBound]
-                let b1 = bytes[range.lowerBound + 1]
-                // Require base-layer HEVC headers (nuh_layer_id == 0, nuh_temporal_id_plus1 >= 1).
-                // Checking bit 0 of b0 prevents H.264 non-IDR P-slices (0x41, nal_ref_idc=2, type=1)
-                // from colliding with HEVC VPS (0x40, type=32).
-                return (b0 & 0x81) == 0 && ((b0 >> 1) & 0x3F) == type && (b1 >> 3) == 0 && (b1 & 0x07) >= 1
-            }
-
-            let detectedHevc = ranges.contains { isHevcParameterSet($0, type: 32) }
-                && ranges.contains { isHevcParameterSet($0, type: 33) }
-                && ranges.contains { isHevcParameterSet($0, type: 34) }
-            let detectedH264 = !detectedHevc && ranges.contains { range in
-                !range.isEmpty && (bytes[range.lowerBound] & 0x1F) == 7
-            } && ranges.contains { range in
-                !range.isEmpty && (bytes[range.lowerBound] & 0x1F) == 8
-            }
-
-            if detectedHevc, codec != .hevc {
-                codec = .hevc
-                vps = nil
-                sps = nil
-                pps = nil
-                parameters = true
-            } else if detectedH264, codec != .h264 {
-                codec = .h264
-                vps = nil
-                sps = nil
-                pps = nil
-                parameters = true
-            }
-
-            for range in ranges {
-                guard !range.isEmpty else { continue }
-                switch codec {
-                case .h264:
-                    switch bytes[range.lowerBound] & 0x1F {
-                    case 7:
-                        let nal = Data(bytes: base.advanced(by: range.lowerBound), count: range.count)
-                        if nal != sps { sps = nal; parameters = true }
-                    case 8:
-                        let nal = Data(bytes: base.advanced(by: range.lowerBound), count: range.count)
-                        if nal != pps { pps = nal; parameters = true }
-                    case 1, 5:
-                        sliceRanges.append(range)
-                    default:
-                        break
-                    }
-                case .hevc:
-                    guard range.count >= 2 else { continue }
-                    switch (bytes[range.lowerBound] >> 1) & 0x3F {
-                    case 32:
-                        let nal = Data(bytes: base.advanced(by: range.lowerBound), count: range.count)
-                        if nal != vps { vps = nal; parameters = true }
-                    case 33:
-                        let nal = Data(bytes: base.advanced(by: range.lowerBound), count: range.count)
-                        if nal != sps { sps = nal; parameters = true }
-                    case 34:
-                        let nal = Data(bytes: base.advanced(by: range.lowerBound), count: range.count)
-                        if nal != pps { pps = nal; parameters = true }
-                    case 0...9, 16...21:
-                        sliceRanges.append(range)
-                    default:
-                        break
-                    }
-                }
+        for nal in Self.nalUnits(unit) {
+            switch nal.first.map({ $0 & 0x1F }) {
+            case 7:
+                if nal != sps { sps = nal; parameters = true }
+            case 8:
+                if nal != pps { pps = nal; parameters = true }
+            case 1, 5:
+                slices.append(nal)
+            default:
+                break
             }
         }
 
@@ -151,8 +80,8 @@ final class H264Decoder {
             configure()
         }
 
-        guard !sliceRanges.isEmpty, let session, let format else { return nil }
-        guard let sample = Self.sample(in: unit, sliceRanges: sliceRanges, format: format) else { return nil }
+        guard !slices.isEmpty, let session, let format else { return nil }
+        guard let sample = Self.sample(slices, format: format) else { return nil }
         return (session, sample)
     }
 
@@ -161,62 +90,34 @@ final class H264Decoder {
         if let session {
             VTDecompressionSessionInvalidate(session)
         }
-        codec = .h264
         session = nil
         format = nil
-        vps = nil
         sps = nil
         pps = nil
     }
 
     private func configure() {
+        guard let sps, let pps else { return }
         if let session {
             VTDecompressionSessionInvalidate(session)
             self.session = nil
         }
 
         var description: CMFormatDescription?
-        let status: OSStatus
-        switch codec {
-        case .h264:
-            guard let sps, let pps else { return }
-            status = sps.withUnsafeBytes { spsBytes in
-                pps.withUnsafeBytes { ppsBytes in
-                    let pointers = [
-                        spsBytes.bindMemory(to: UInt8.self).baseAddress!,
-                        ppsBytes.bindMemory(to: UInt8.self).baseAddress!,
-                    ]
-                    return CMVideoFormatDescriptionCreateFromH264ParameterSets(
-                        allocator: kCFAllocatorDefault,
-                        parameterSetCount: 2,
-                        parameterSetPointers: pointers,
-                        parameterSetSizes: [sps.count, pps.count],
-                        nalUnitHeaderLength: 4,
-                        formatDescriptionOut: &description
-                    )
-                }
-            }
-        case .hevc:
-            guard let vps, let sps, let pps else { return }
-            status = vps.withUnsafeBytes { vpsBytes in
-                sps.withUnsafeBytes { spsBytes in
-                    pps.withUnsafeBytes { ppsBytes in
-                        let pointers = [
-                            vpsBytes.bindMemory(to: UInt8.self).baseAddress!,
-                            spsBytes.bindMemory(to: UInt8.self).baseAddress!,
-                            ppsBytes.bindMemory(to: UInt8.self).baseAddress!,
-                        ]
-                        return CMVideoFormatDescriptionCreateFromHEVCParameterSets(
-                            allocator: kCFAllocatorDefault,
-                            parameterSetCount: 3,
-                            parameterSetPointers: pointers,
-                            parameterSetSizes: [vps.count, sps.count, pps.count],
-                            nalUnitHeaderLength: 4,
-                            extensions: nil,
-                            formatDescriptionOut: &description
-                        )
-                    }
-                }
+        let status = sps.withUnsafeBytes { spsBytes in
+            pps.withUnsafeBytes { ppsBytes in
+                let pointers = [
+                    spsBytes.bindMemory(to: UInt8.self).baseAddress!,
+                    ppsBytes.bindMemory(to: UInt8.self).baseAddress!,
+                ]
+                return CMVideoFormatDescriptionCreateFromH264ParameterSets(
+                    allocator: kCFAllocatorDefault,
+                    parameterSetCount: 2,
+                    parameterSetPointers: pointers,
+                    parameterSetSizes: [sps.count, pps.count],
+                    nalUnitHeaderLength: 4,
+                    formatDescriptionOut: &description
+                )
             }
         }
         guard status == noErr, let description else { return }
@@ -242,18 +143,8 @@ final class H264Decoder {
     }
 
     /// The NAL units of an Annex-B byte stream, without their start codes.
+    /// Scans directly over `data`'s raw bytes without copying the whole frame into a `[UInt8]`.
     static func nalUnits(_ data: Data) -> [Data] {
-        let ranges = nalRanges(data)
-        guard !ranges.isEmpty else { return [] }
-        return data.withUnsafeBytes { raw in
-            guard let base = raw.bindMemory(to: UInt8.self).baseAddress else { return [] }
-            return ranges.map { Data(bytes: base.advanced(by: $0.lowerBound), count: $0.count) }
-        }
-    }
-
-    /// The byte ranges (0-based within `data`) of NAL payloads, without start codes.
-    /// Scans directly over `data`'s raw bytes without copying the frame into a `[UInt8]`.
-    static func nalRanges(_ data: Data) -> [Range<Int>] {
         guard data.count >= 3 else { return [] }
         return data.withUnsafeBytes { raw in
             let bytes = raw.bindMemory(to: UInt8.self)
@@ -269,64 +160,44 @@ final class H264Decoder {
                 }
             }
 
+            guard let base = bytes.baseAddress else { return [] }
             return starts.enumerated().compactMap { index, start in
                 let end = index + 1 < starts.count ? starts[index + 1].code : bytes.count
                 guard end > start.payload else { return nil }
-                return start.payload..<end
+                return Data(bytes: base.advanced(by: start.payload), count: end - start.payload)
             }
         }
     }
 
-    /// Writes `sliceRanges` directly into one length-prefixed AVCC `CMBlockBuffer` (single copy per frame).
-    private static func sample(in unit: Data, sliceRanges: [Range<Int>], format: CMVideoFormatDescription) -> CMSampleBuffer? {
-        let totalLength = sliceRanges.reduce(0) { $0 + 4 + $1.count }
-        guard totalLength > 0 else { return nil }
+    /// `slices` as one length-prefixed sample.
+    private static func sample(_ slices: [Data], format: CMVideoFormatDescription) -> CMSampleBuffer? {
+        var avcc = Data()
+        for nal in slices {
+            var length = UInt32(nal.count).bigEndian
+            avcc.append(Data(bytes: &length, count: 4))
+            avcc.append(nal)
+        }
 
         var block: CMBlockBuffer?
         guard CMBlockBufferCreateWithMemoryBlock(
             allocator: kCFAllocatorDefault,
             memoryBlock: nil,
-            blockLength: totalLength,
+            blockLength: avcc.count,
             blockAllocator: kCFAllocatorDefault,
             customBlockSource: nil,
             offsetToData: 0,
-            dataLength: totalLength,
+            dataLength: avcc.count,
             flags: 0,
             blockBufferOut: &block
         ) == noErr, let block else { return nil }
 
-        guard CMBlockBufferAssureBlockMemory(block) == noErr else { return nil }
-        var lengthAtOffset = 0
-        var destination: UnsafeMutablePointer<CChar>?
-        guard CMBlockBufferGetDataPointer(
-            block,
-            atOffset: 0,
-            lengthAtOffsetOut: &lengthAtOffset,
-            totalLengthOut: nil,
-            dataPointerOut: &destination
-        ) == noErr, let destination, lengthAtOffset >= totalLength else {
-            return nil
+        let copied = avcc.withUnsafeBytes {
+            CMBlockBufferReplaceDataBytes(with: $0.baseAddress!, blockBuffer: block, offsetIntoDestination: 0, dataLength: avcc.count)
         }
-
-        unit.withUnsafeBytes { raw in
-            guard let src = raw.bindMemory(to: UInt8.self).baseAddress else { return }
-            var offset = 0
-            for range in sliceRanges {
-                var length = UInt32(range.count).bigEndian
-                withUnsafeBytes(of: &length) { lenBytes in
-                    destination.advanced(by: offset).update(
-                        from: lenBytes.bindMemory(to: CChar.self).baseAddress!,
-                        count: 4
-                    )
-                }
-                offset += 4
-                memcpy(destination.advanced(by: offset), src.advanced(by: range.lowerBound), range.count)
-                offset += range.count
-            }
-        }
+        guard copied == noErr else { return nil }
 
         var sample: CMSampleBuffer?
-        var size = totalLength
+        var size = avcc.count
         guard CMSampleBufferCreateReady(
             allocator: kCFAllocatorDefault,
             dataBuffer: block,

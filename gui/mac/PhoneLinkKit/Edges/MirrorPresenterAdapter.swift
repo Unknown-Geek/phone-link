@@ -170,11 +170,8 @@ public final class MirrorPresenterAdapter: MirrorPresenter, @unchecked Sendable 
     }
 
     public func videoFrame(sessionId: String, data: Data, keyframe: Bool) -> Bool {
-        let (stream, sink) = lock.withLock {
-            let s = stream(sessionId)
-            return (s, s.sink)
-        }
-        guard let sink else { return false }
+        let stream = lock.withLock { stream(sessionId) }
+        guard let sink = lock.withLock({ stream.sink }) else { return false }
         return stream.decoding.withLock {
             stream.decoder.decodeAsync(data) { [weak sink] picture in
                 _ = sink?.present(picture)
