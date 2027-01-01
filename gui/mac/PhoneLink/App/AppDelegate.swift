@@ -52,6 +52,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var updateWindow: NSWindow?
     private var clipboardShelfPanel: ClipboardShelfPanel?
     private var linkRingPanel: LinkRingPanel?
+    private var inboundBannerPanel: NSPanel?
+    private var shareXPC: PhoneShareXPC?
     private var linkRingAnchor = NSPoint.zero
     private var linkRingGlobalMonitor: Any?
     private var linkRingLocalMonitor: Any?
@@ -168,6 +170,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // the updater's task holds the main actor: the app would hang on "Installing". So the quit runs
         // from the run loop, after that task has returned.
         updates.terminate = { NSApp.perform(#selector(NSApplication.terminate(_:)), with: nil, afterDelay: 0) }
+
+        if let queue = PhoneShareQueue.defaultQueue() {
+            shareXPC = PhoneShareXPC(queue: queue, sender: fileTransfer, hub: hub)
+        } else {
+            log.error("share queue unavailable; Finder Share cannot hand files to the app")
+        }
 
         mirrorWindows = MirrorWindows(model: mirroring, presenter: edges.mirrorPresenter) { [unowned self] view in
             AnyView(self.environments(view))
@@ -317,12 +325,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         registerShortcuts()
         observeSystemEvents()
         observeWindows()
+        observeInboundBanner()
         showDockBadge()
+        shareXPC?.start()
         connectedCamera.activateExtension()
         controller.start()
         updates.start()
 
-        if UserDefaults.standard.object(forKey: PreferenceKeys.showWindowAtLaunch) as? Bool ?? true {
+        let launchedToDrainShare = CommandLine.arguments.contains(PhoneShareQueue.launchArgument)
+        if !launchedToDrainShare, UserDefaults.standard.object(forKey: PreferenceKeys.showWindowAtLaunch) as? Bool ?? true {
             showMainWindow()
         }
     }
@@ -379,6 +390,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationWillTerminate(_ notification: Notification) {
         linkRing.clearStagedFiles()
         linkRing.cleanupTemporaryFiles()
+        shareXPC?.stop()
     }
 
     private func replyToTermination() {
@@ -645,6 +657,68 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let visible = screen.visibleFrame
         let size = panel.frame.size
         panel.setFrameOrigin(NSPoint(x: visible.maxX - size.width - 12, y: visible.maxY - size.height - 12))
+    }
+
+    // MARK: - Inbound Files
+
+    /// Keeps the received-file card in step with `FileTransferModel.inboundFiles`: shown while files
+    /// are there, hidden when the card is dismissed or its auto-dismiss ends.
+    private func observeInboundBanner() {
+        withObservationTracking {
+            _ = fileTransfer.showsInboundBanner
+        } onChange: { [weak self] in
+            Task { @MainActor in
+                guard let self else { return }
+                self.observeInboundBanner()
+                self.syncInboundBannerPanel()
+            }
+        }
+        syncInboundBannerPanel()
+    }
+
+    private func syncInboundBannerPanel() {
+        guard fileTransfer.showsInboundBanner else {
+            inboundBannerPanel?.orderOut(nil)
+            return
+        }
+        let panel = inboundBannerPanel ?? makeInboundBannerPanel()
+        inboundBannerPanel = panel
+        panel.contentViewController?.view.layoutSubtreeIfNeeded()
+        placeAtTopRight(panel)
+        panel.orderFrontRegardless()
+    }
+
+    private func makeInboundBannerPanel() -> NSPanel {
+        let panel = KeyablePanel(
+            contentRect: NSRect(x: 0, y: 0, width: 360, height: 100),
+            styleMask: [.borderless, .nonactivatingPanel],
+            backing: .buffered,
+            defer: true
+        )
+        let host = NSHostingController(rootView: environments(InboundFileBanner()))
+        host.sizingOptions = [.preferredContentSize]
+        panel.contentViewController = host
+        panel.isOpaque = false
+        panel.backgroundColor = .clear
+        panel.hasShadow = true
+        panel.level = .statusBar
+        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+        panel.hidesOnDeactivate = false
+        panel.isReleasedWhenClosed = false
+        panel.title = String(localized: "Files received")
+
+        let resize = NotificationCenter.default.addObserver(
+            forName: NSWindow.didResizeNotification,
+            object: panel,
+            queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self, let panel = self.inboundBannerPanel else { return }
+                self.placeAtTopRight(panel)
+            }
+        }
+        observers.append((NotificationCenter.default, resize))
+        return panel
     }
 
     // MARK: - Clipboard Shelf

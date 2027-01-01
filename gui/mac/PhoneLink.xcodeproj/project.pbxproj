@@ -26,6 +26,7 @@
 		D00000000000000000000045 /* libPhoneLinkKit.a in Frameworks */ = {isa = PBXBuildFile; fileRef = D00000000000000000000032 /* libPhoneLinkKit.a */; };
 		D00000000000000000000046 /* PhoneFilesProvider.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = D00000000000000000000035 /* PhoneFilesProvider.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		D00000000000000000000047 /* $(PHONELINK_BUNDLE_ID).CameraExtension.systemextension in Embed System Extensions */ = {isa = PBXBuildFile; fileRef = D00000000000000000000036 /* $(PHONELINK_BUNDLE_ID).CameraExtension.systemextension */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		D00000000000000000000048 /* PhoneShareExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = D00000000000000000000037 /* PhoneShareExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -78,6 +79,13 @@
 			remoteGlobalIDString = D00000000000000000000056;
 			remoteInfo = PhoneCameraExtension;
 		};
+		D000000000000000000000A8 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = D00000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = D00000000000000000000057;
+			remoteInfo = PhoneShareExtension;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -88,6 +96,7 @@
 			dstSubfolderSpec = 13;
 			files = (
 				D00000000000000000000046 /* PhoneFilesProvider.appex in Embed Foundation Extensions */,
+				D00000000000000000000048 /* PhoneShareExtension.appex in Embed Foundation Extensions */,
 			);
 			name = "Embed Foundation Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -128,6 +137,7 @@
 		D00000000000000000000034 /* PhoneLinkKitTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = PhoneLinkKitTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		D00000000000000000000035 /* PhoneFilesProvider.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = PhoneFilesProvider.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		D00000000000000000000036 /* $(PHONELINK_BUNDLE_ID).CameraExtension.systemextension */ = {isa = PBXFileReference; explicitFileType = "wrapper.system-extension"; includeInIndex = 0; path = "$(PHONELINK_BUNDLE_ID).CameraExtension.systemextension"; sourceTree = BUILT_PRODUCTS_DIR; };
+		D00000000000000000000037 /* PhoneShareExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = PhoneShareExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -169,6 +179,16 @@
 		D00000000000000000000018 /* PhoneLinkShared */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = PhoneLinkShared;
+			sourceTree = "<group>";
+		};
+		D00000000000000000000019 /* PhoneShareExtension */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = PhoneShareExtension;
+			sourceTree = "<group>";
+		};
+		D0000000000000000000001A /* PhoneShareShared */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = PhoneShareShared;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -220,6 +240,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		D00000000000000000000087 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -234,6 +261,8 @@
 				D00000000000000000000016 /* PhoneCameraShared */,
 				D00000000000000000000017 /* PhoneCameraExtension */,
 				D00000000000000000000018 /* PhoneLinkShared */,
+				D00000000000000000000019 /* PhoneShareExtension */,
+				D0000000000000000000001A /* PhoneShareShared */,
 				D00000000000000000000004 /* Generated */,
 				D00000000000000000000003 /* Products */,
 				D00000000000000000000025 /* Signing.xcconfig */,
@@ -271,6 +300,7 @@
 				D00000000000000000000034 /* PhoneLinkKitTests.xctest */,
 				D00000000000000000000035 /* PhoneFilesProvider.appex */,
 				D00000000000000000000036 /* $(PHONELINK_BUNDLE_ID).CameraExtension.systemextension */,
+				D00000000000000000000037 /* PhoneShareExtension.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -295,6 +325,7 @@
 				D000000000000000000000B3 /* PBXTargetDependency */,
 				D000000000000000000000B6 /* PBXTargetDependency */,
 				D000000000000000000000B7 /* PBXTargetDependency */,
+				D000000000000000000000B8 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				D00000000000000000000011 /* PhoneLink */,
@@ -338,6 +369,7 @@
 				D00000000000000000000014 /* PhoneFilesShared */,
 				D00000000000000000000016 /* PhoneCameraShared */,
 				D00000000000000000000018 /* PhoneLinkShared */,
+				D0000000000000000000001A /* PhoneShareShared */,
 			);
 			name = PhoneLinkKit;
 			productName = PhoneLinkKit;
@@ -410,6 +442,28 @@
 			productReference = D00000000000000000000036;
 			productType = "com.apple.product-type.system-extension";
 		};
+		D00000000000000000000057 /* PhoneShareExtension */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = D000000000000000000000C7;
+			buildPhases = (
+				D00000000000000000000077 /* Sources */,
+				D00000000000000000000087 /* Frameworks */,
+				D00000000000000000000097 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				D00000000000000000000019 /* PhoneShareExtension */,
+				D0000000000000000000001A /* PhoneShareShared */,
+				D00000000000000000000018 /* PhoneLinkShared */,
+			);
+			name = PhoneShareExtension;
+			productName = PhoneShareExtension;
+			productReference = D00000000000000000000037;
+			productType = "com.apple.product-type.app-extension";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -441,6 +495,7 @@
 				D00000000000000000000054 /* PhoneLinkKitTests */,
 				D00000000000000000000055 /* PhoneFilesProvider */,
 				D00000000000000000000056 /* PhoneCameraExtension */,
+				D00000000000000000000057 /* PhoneShareExtension */,
 			);
 		};
 /* End PBXProject section */
@@ -468,6 +523,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		D00000000000000000000094 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D00000000000000000000097 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -581,6 +643,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		D00000000000000000000077 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -618,6 +687,11 @@
 			isa = PBXTargetDependency;
 			target = D00000000000000000000056 /* PhoneCameraExtension */;
 			targetProxy = D000000000000000000000A7 /* PBXContainerItemProxy */;
+		};
+		D000000000000000000000B8 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = D00000000000000000000057 /* PhoneShareExtension */;
+			targetProxy = D000000000000000000000A8 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -879,6 +953,38 @@
 			};
 			name = Release;
 		};
+		D000000000000000000000EE /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = PhoneShareExtension.entitlements;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "PhoneShareExtension-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "Phone Link Share";
+				PRODUCT_BUNDLE_IDENTIFIER = "$(PHONELINK_BUNDLE_ID).PhoneShareExtension";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		D000000000000000000000EF /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = PhoneShareExtension.entitlements;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "PhoneShareExtension-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "Phone Link Share";
+				PRODUCT_BUNDLE_IDENTIFIER = "$(PHONELINK_BUNDLE_ID).PhoneShareExtension";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -941,6 +1047,15 @@
 			buildConfigurations = (
 				D000000000000000000000EC /* Debug */,
 				D000000000000000000000ED /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		D000000000000000000000C7 /* Build configuration list for PBXNativeTarget "PhoneShareExtension" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				D000000000000000000000EE /* Debug */,
+				D000000000000000000000EF /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

@@ -3998,6 +3998,16 @@
         }
       }
     },
+    "Files received" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "받은 파일"
+          }
+        }
+      }
+    },
     "Files you delete from your phone's folder are kept in “%@” on your phone for 180 days." : {
       "localizations" : {
         "ko" : {
@@ -7196,6 +7206,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "알림 재개 - %@"
+          }
+        }
+      }
+    },
+    "Reveal in Finder" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finder에서 보기"
           }
         }
       }

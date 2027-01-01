@@ -29,10 +29,21 @@ public final class FileTransferModel {
     public private(set) var outcome: Outcome?
     /// The last change of the user's that failed, for an alert; the view clears it.
     public var failure: SettingsFailure?
+    /// The files just received from the phone, shown in the inbound card until dismissed.
+    public private(set) var inboundFiles: [URL] = []
+    /// Whether the pointer is over the inbound card, which pauses its auto-dismiss.
+    public private(set) var isInboundBannerHovered = false
+
+    /// How long the inbound card stays before dismissing itself.
+    public static let inboundBannerDuration: Duration = .seconds(6)
 
     private let api: any FileTransferApiProtocol
     private let open: @MainActor (URL) -> Void
     private let reveal: @MainActor (URL) -> Void
+    @ObservationIgnored private let timers: any Timers
+    @ObservationIgnored private let copyFile: @MainActor (URL) -> Void
+    @ObservationIgnored private var lastSeenReceive: FileReceiveProgress?
+    @ObservationIgnored private var inboundDismissTimer: (any PendingTimer)?
 
     public convenience init(api: any FileTransferApiProtocol, hub: EngineEventHub) {
         self.init(
@@ -51,11 +62,21 @@ public final class FileTransferModel {
         api: any FileTransferApiProtocol,
         hub: EngineEventHub,
         open: @escaping @MainActor (URL) -> Void,
-        reveal: @escaping @MainActor (URL) -> Void
+        reveal: @escaping @MainActor (URL) -> Void,
+        timers: any Timers = SleepingTimers(),
+        copyFile: @escaping @MainActor (URL) -> Void = { url in
+            let pasteboard = NSPasteboard.general
+            pasteboard.clearContents()
+            if !pasteboard.writeObjects([url as NSURL]) {
+                log.error("received file not copied to the pasteboard")
+            }
+        }
     ) {
         self.api = api
         self.open = open
         self.reveal = reveal
+        self.timers = timers
+        self.copyFile = copyFile
 
         hub.onEvent { [weak self] event in
             self?.handle(event)
@@ -131,14 +152,98 @@ public final class FileTransferModel {
 
     public func reload() {
         do {
-            settings = try api.settings()
-            transfers = try api.transfers()
+            let loadedSettings = try api.settings()
+            let loadedTransfers = try api.transfers()
+            settings = loadedSettings
+            transfers = loadedTransfers
+            updateInboundFiles(after: loadedTransfers)
         } catch let error as FeatureApiError where error == .NotStarted || error == .NoPhone {
             settings = nil
             transfers = FileTransfers(send: nil, receive: nil)
+            lastSeenReceive = nil
         } catch {
             log.error("file-transfer settings not read: \(error: error)")
         }
+    }
+
+    // MARK: - Inbound card
+
+    /// The first of the files the card shows.
+    public var inboundFile: URL? { inboundFiles.first }
+
+    /// Whether the inbound card has files to show.
+    public var showsInboundBanner: Bool { !inboundFiles.isEmpty }
+
+    /// A receive that just ended was complete for at least one file on disk: show the card.
+    private func updateInboundFiles(after transfers: FileTransfers) {
+        let previous = lastSeenReceive
+        lastSeenReceive = transfers.receive
+        guard let previous, transfers.receive == nil, !previous.fileNames.isEmpty, let folder = receivedFilesFolder else {
+            return
+        }
+
+        var seen = Set<String>()
+        let files = previous.fileNames.compactMap { name -> URL? in
+            let url = folder.appendingPathComponent(name, isDirectory: false)
+            guard seen.insert(url.standardizedFileURL.path).inserted else { return nil }
+            var isDirectory: ObjCBool = false
+            guard FileManager.default.fileExists(atPath: url.path, isDirectory: &isDirectory), !isDirectory.boolValue else {
+                return nil
+            }
+            return url
+        }
+        guard !files.isEmpty else { return }
+
+        inboundDismissTimer?.cancel()
+        inboundDismissTimer = nil
+        isInboundBannerHovered = false
+        inboundFiles = files
+        scheduleInboundDismiss()
+    }
+
+    private func scheduleInboundDismiss() {
+        inboundDismissTimer?.cancel()
+        inboundDismissTimer = timers.after(Self.inboundBannerDuration) { [weak self] in
+            self?.dismissInboundBanner()
+        }
+    }
+
+    /// Hides the inbound card and stops its auto-dismiss countdown.
+    public func dismissInboundBanner() {
+        inboundDismissTimer?.cancel()
+        inboundDismissTimer = nil
+        isInboundBannerHovered = false
+        inboundFiles = []
+    }
+
+    /// Hovering the card pauses its auto-dismiss; leaving it starts the countdown again.
+    public func setInboundBannerHovered(_ hovered: Bool) {
+        guard hovered != isInboundBannerHovered else { return }
+        isInboundBannerHovered = hovered
+        if hovered {
+            inboundDismissTimer?.cancel()
+            inboundDismissTimer = nil
+        } else if !inboundFiles.isEmpty {
+            scheduleInboundDismiss()
+        }
+    }
+
+    public func copyInboundFile() {
+        guard let file = inboundFile else { return }
+        copyFile(file)
+        dismissInboundBanner()
+    }
+
+    public func revealInboundFile() {
+        guard let file = inboundFile else { return }
+        reveal(file)
+        dismissInboundBanner()
+    }
+
+    public func openInboundFile() {
+        guard let file = inboundFile else { return }
+        open(file)
+        dismissInboundBanner()
     }
 
     // MARK: - Sending
@@ -297,6 +402,7 @@ public final class FileTransferModel {
         case .accountRemoved, .phoneUnlinked:
             settings = nil
             transfers = FileTransfers(send: nil, receive: nil)
+            lastSeenReceive = nil
         default:
             break
         }
