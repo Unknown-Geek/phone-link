@@ -102,7 +102,6 @@ final class StatusBarController: NSObject {
         menu.addItem(actionItem(String(localized: "Open Phone Link")) { [weak app] in app?.navigator.showWindow() })
         menu.addItem(actionItem(String(localized: "Connection Health…")) { [weak app] in app?.navigator.showConnectionHealth() })
         menu.addItem(actionItem(String(localized: "Clipboard Shelf")) { [weak app] in app?.clipboardShelf.showPanel() })
-        menu.addItem(actionItem(String(localized: "Link Ring")) { [weak app] in app?.linkRing.show() })
         menu.addItem(actionItem(String(localized: "Settings…"), keyEquivalent: ",") { [weak app] in app?.openSettings() })
 
         if app.updates.isEnabled {

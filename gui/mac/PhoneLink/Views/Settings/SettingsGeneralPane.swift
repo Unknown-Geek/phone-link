@@ -15,7 +15,6 @@ struct SettingsGeneralPane: View {
     @AppStorage(PreferenceKeys.showMenuBarExtra) private var showMenuBarExtra = true
     @AppStorage(PreferenceKeys.showWindowAtLaunch) private var showWindowAtLaunch = true
     @AppStorage(PreferenceKeys.clipboardShelfShortcut) private var clipboardShelfShortcut = GlobalShortcut.clipboardShelfDefault.rawValue
-    @AppStorage(PreferenceKeys.linkRingShortcut) private var linkRingShortcut = GlobalShortcut.linkRingDefault.rawValue
     /// The login item's state as macOS reports it; read when the pane appears and when the app becomes
     /// active (the user changes it in System Settings).
     @State private var loginItem: SMAppService.Status?
@@ -106,18 +105,6 @@ struct SettingsGeneralPane: View {
                 Text("Pinned items are never removed automatically.")
             }
             Section {
-                Picker("Link Ring shortcut", selection: $linkRingShortcut) {
-                    ForEach(GlobalShortcut.linkRingChoices) { shortcut in
-                        Text(shortcut.display).tag(shortcut.rawValue)
-                    }
-                    Text("Off").tag(GlobalShortcut.disabledRawValue)
-                }
-            } header: {
-                Text("Link Ring")
-            } footer: {
-                Text("Opens the Link Ring at the pointer.")
-            }
-            Section {
                 if earbuds.bluetoothOn {
                     Picker("Primary Earbuds", selection: primaryEarbud) {
                         Text("None").tag(String?.none)
@@ -165,9 +152,6 @@ struct SettingsGeneralPane: View {
         }
         .onChange(of: clipboardShelfShortcut) { _, _ in
             NotificationCenter.default.post(name: .clipboardShelfShortcutChanged, object: nil)
-        }
-        .onChange(of: linkRingShortcut) { _, _ in
-            NotificationCenter.default.post(name: .linkRingShortcutChanged, object: nil)
         }
         .alert(loginItemFailure ?? "", isPresented: loginItemFailurePresented) {
         } message: {

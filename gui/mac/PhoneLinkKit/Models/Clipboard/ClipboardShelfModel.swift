@@ -56,8 +56,6 @@ public final class ClipboardShelfModel {
     public private(set) var isAvailable = false
     /// Why the last action failed, for the shelf's error line or Settings.
     public var failure: String?
-    /// The pinned items, for the Link Ring's Clipboard Favorites.
-    public private(set) var pinnedItems: [ClipboardHistoryItem] = []
     /// Incremented when the panel opens, so the search field focuses again.
     public private(set) var focusRequest = 0
     /// Shows or hides the panel (set by the app).
@@ -243,20 +241,6 @@ public final class ClipboardShelfModel {
         } catch {
             mutationFailed(error)
             return false
-        }
-    }
-
-    /// Reads the pinned items for the Link Ring's Clipboard Favorites without changing the shelf's
-    /// own list.
-    public func refreshPinnedItems() {
-        do {
-            pinnedItems = try api.listHistory(filter: .pinned, query: "", limit: 50, offset: 0)
-        } catch {
-            if Self.notStarted(error) {
-                pinnedItems = []
-            } else {
-                Self.log.error("pinned clipboard items not read: \(error: error)")
-            }
         }
     }
 

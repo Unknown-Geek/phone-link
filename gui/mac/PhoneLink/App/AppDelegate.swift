@@ -41,7 +41,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let mirroring: ScreenMirroringModel
     let updates: UpdateModel
     let clipboardShelf: ClipboardShelfModel
-    let linkRing: LinkRingModel
     let hotKeyManager = GlobalHotKeyManager()
 
     private var mainWindow: NSWindow?
@@ -53,14 +52,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var callWindow: NSPanel?
     private var updateWindow: NSWindow?
     private var clipboardShelfPanel: ClipboardShelfPanel?
-    private var linkRingPanel: LinkRingPanel?
     private var inboundBannerPanel: NSPanel?
     private var noticePanel: NSPanel?
     private var statusBar: StatusBarController?
     private var shareXPC: PhoneShareXPC?
-    private var linkRingAnchor = NSPoint.zero
-    private var linkRingGlobalMonitor: Any?
-    private var linkRingLocalMonitor: Any?
     private var mirrorWindows: MirrorWindows?
     private var observers: [(NotificationCenter, NSObjectProtocol)] = []
     /// Quitting was answered `terminateLater`; the reply is sent once.
@@ -175,13 +170,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         updates = UpdateModel()
         let clipboardShelf = ClipboardShelfModel(api: controller.clipboard, hub: hub)
         self.clipboardShelf = clipboardShelf
-        linkRing = LinkRingModel(clipboard: clipboardShelf, fileTransfer: fileTransfer, hub: hub)
 
         super.init()
 
         clipboardShelf.presentPanel = { [weak self] in self?.toggleClipboardShelf() }
-        linkRing.presentPanel = { [weak self] in self?.showLinkRingPanel() }
-        linkRing.dismissPanel = { [weak self] in self?.hideLinkRingPanel() }
         updates.presentWindow = { [weak self] in self?.showUpdateWindow() }
         // The updater quits from a main-actor task. Quitting waits for applicationShouldTerminate's
         // reply in a nested run loop, and that reply comes from main-actor tasks, which cannot run while
@@ -301,7 +293,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             .environment(mirroring)
             .environment(updates)
             .environment(clipboardShelf)
-            .environment(linkRing)
     }
 
     /// An action that failed, in a non-modal floating notice so it never blocks the main run loop.
@@ -441,10 +432,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// The two paths race as separate tasks — a task group would wait for the stop anyway, and the
     /// engine's stop does not end when its Swift task is cancelled.
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        // The collection tray never persists across quits; clear it and dropped-image copies before
-        // the async engine stop begins.
-        linkRing.clearStagedFiles()
-        linkRing.cleanupTemporaryFiles()
         noticePanel?.orderOut(nil)
         if NSApp.modalWindow != nil {
             NSApp.abortModal()
@@ -465,8 +452,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationWillTerminate(_ notification: Notification) {
-        linkRing.clearStagedFiles()
-        linkRing.cleanupTemporaryFiles()
         noticePanel?.orderOut(nil)
         statusBar?.stop()
         shareXPC?.stop()
@@ -512,17 +497,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
         }
         observers.append((NotificationCenter.default, shortcut))
-
-        let linkRingShortcut = NotificationCenter.default.addObserver(
-            forName: .linkRingShortcutChanged,
-            object: nil,
-            queue: .main
-        ) { [weak self] _ in
-            MainActor.assumeIsolated {
-                self?.registerShortcuts()
-            }
-        }
-        observers.append((NotificationCenter.default, linkRingShortcut))
     }
 
     private func registerShortcuts() {
@@ -531,12 +505,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             for: .clipboardShelf
         ) { [weak self] in
             self?.toggleClipboardShelf()
-        }
-        hotKeyManager.register(
-            GlobalShortcut.saved(forKey: PreferenceKeys.linkRingShortcut, default: .linkRingDefault),
-            for: .linkRing
-        ) { [weak self] in
-            self?.linkRing.toggleFromHotKey()
         }
     }
 
@@ -840,78 +808,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         clipboardShelf.panelOpened()
         panel.orderFrontRegardless()
         panel.makeKey()
-    }
-
-    // MARK: - Link Ring
-
-    private func showLinkRingPanel() {
-        linkRingAnchor = NSEvent.mouseLocation
-        earbuds.refresh()
-        let panel: LinkRingPanel
-        if let existing = linkRingPanel {
-            panel = existing
-            panel.setContentSize(LinkRingLayout.panelSize(hasDetail: linkRing.detail != nil))
-        } else {
-            let view = LinkRingView(onSizeChange: { [weak self] size in
-                self?.resizeLinkRing(to: size)
-            })
-            panel = LinkRingWindow.make(rootView: environments(view))
-            linkRingPanel = panel
-        }
-        LinkRingWindow.place(panel, ringCenter: linkRingAnchor, screen: NSScreen.main)
-        installLinkRingMonitors()
-        panel.orderFrontRegardless()
-        panel.makeKey()
-    }
-
-    private func hideLinkRingPanel() {
-        removeLinkRingMonitors()
-        linkRingPanel?.orderOut(nil)
-    }
-
-    private func resizeLinkRing(to size: NSSize) {
-        guard let panel = linkRingPanel, panel.frame.size != size else { return }
-        panel.setContentSize(size)
-        LinkRingWindow.place(panel, ringCenter: linkRingAnchor, screen: NSScreen.main)
-    }
-
-    private func installLinkRingMonitors() {
-        removeLinkRingMonitors()
-        linkRingGlobalMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
-            DispatchQueue.main.async {
-                MainActor.assumeIsolated {
-                    guard let self,
-                          let panel = self.linkRingPanel,
-                          panel.isVisible,
-                          !panel.frame.contains(NSEvent.mouseLocation)
-                    else {
-                        return
-                    }
-                    _ = self.linkRing.requestDismiss(.clickOutside)
-                }
-            }
-        }
-        linkRingLocalMonitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] event in
-            let consume = MainActor.assumeIsolated { () -> Bool in
-                guard let self, let panel = self.linkRingPanel, panel.isVisible else { return false }
-                if event.window !== panel {
-                    _ = self.linkRing.requestDismiss(.clickOutside)
-                }
-                return false
-            }
-            return consume ? nil : event
-        }
-    }
-
-    private func removeLinkRingMonitors() {
-        if let linkRingGlobalMonitor {
-            NSEvent.removeMonitor(linkRingGlobalMonitor)
-        }
-        if let linkRingLocalMonitor {
-            NSEvent.removeMonitor(linkRingLocalMonitor)
-        }
-        linkRingGlobalMonitor = nil
-        linkRingLocalMonitor = nil
     }
 
     /// The call window: a floating panel for the calls placed or answered on this Mac. Closing it

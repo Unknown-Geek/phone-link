@@ -26,8 +26,6 @@ public enum PreferenceKeys {
     public static let callControlIntroShown = "callControlIntroShown"
     /// The global shortcut that opens the Clipboard Shelf (`GlobalShortcut` raw value, or `none`).
     public static let clipboardShelfShortcut = "clipboardShelfShortcut"
-    /// The global shortcut that opens the Link Ring (`GlobalShortcut` raw value, or `none`).
-    public static let linkRingShortcut = "linkRingShortcut"
     /// The Bluetooth MAC address of the earbuds or headset the Earbuds tile pulls to this Mac and
     /// releases back to the phone.
     public static let primaryEarbudAddress = "primaryEarbudAddress"

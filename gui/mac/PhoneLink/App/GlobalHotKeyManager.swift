@@ -6,8 +6,6 @@ import PhoneLinkKit
 extension Notification.Name {
     /// The Clipboard Shelf shortcut preference changed; register the new one.
     static let clipboardShelfShortcutChanged = Notification.Name("clipboardShelfShortcutChanged")
-    /// The Link Ring shortcut preference changed; register the new one.
-    static let linkRingShortcutChanged = Notification.Name("linkRingShortcutChanged")
 }
 
 /// A global keyboard shortcut: a virtual key code and Carbon modifier flags, with the key's label
@@ -27,13 +25,6 @@ struct GlobalShortcut: Equatable, Hashable, Identifiable, Sendable {
         key: "V"
     )
 
-    /// Option + Space.
-    static let linkRingDefault = GlobalShortcut(
-        keyCode: UInt32(kVK_Space),
-        modifiers: UInt32(optionKey),
-        key: "Space"
-    )
-
     /// The shortcuts the Clipboard Shelf setting offers.
     static let clipboardShelfChoices: [GlobalShortcut] = [
         .clipboardShelfDefault,
@@ -41,14 +32,6 @@ struct GlobalShortcut: Equatable, Hashable, Identifiable, Sendable {
         GlobalShortcut(keyCode: UInt32(kVK_ANSI_V), modifiers: UInt32(controlKey | optionKey), key: "V"),
         GlobalShortcut(keyCode: UInt32(kVK_ANSI_V), modifiers: UInt32(cmdKey | shiftKey), key: "V"),
         GlobalShortcut(keyCode: UInt32(kVK_ANSI_V), modifiers: UInt32(cmdKey | optionKey), key: "V"),
-    ]
-
-    /// The shortcuts the Link Ring setting offers.
-    static let linkRingChoices: [GlobalShortcut] = [
-        .linkRingDefault,
-        GlobalShortcut(keyCode: UInt32(kVK_ANSI_L), modifiers: UInt32(controlKey | optionKey), key: "L"),
-        GlobalShortcut(keyCode: UInt32(kVK_ANSI_L), modifiers: UInt32(optionKey | shiftKey), key: "L"),
-        GlobalShortcut(keyCode: UInt32(kVK_ANSI_R), modifiers: UInt32(controlKey | optionKey), key: "R"),
     ]
 
     init(keyCode: UInt32, modifiers: UInt32, key: String) {
@@ -112,7 +95,6 @@ final class GlobalHotKeyManager {
     /// The hotkeys the app registers; the raw values are the Carbon hotkey IDs.
     enum HotKey: UInt32 {
         case clipboardShelf = 1
-        case linkRing = 2
     }
 
     private struct Registration {

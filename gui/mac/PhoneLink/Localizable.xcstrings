@@ -2372,16 +2372,6 @@
         }
       }
     },
-    "Clipboard Favorites" : {
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "클립보드 즐겨찾기"
-          }
-        }
-      }
-    },
     "Clipboard History" : {
       "localizations" : {
         "ko" : {
@@ -2489,16 +2479,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "코드"
-          }
-        }
-      }
-    },
-    "Collect Tray" : {
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "수집 트레이"
           }
         }
       }
@@ -3075,16 +3055,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "계속하지 못했어요"
-          }
-        }
-      }
-    },
-    "Couldn't Copy the Item" : {
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "항목을 복사할 수 없어요."
           }
         }
       }
@@ -4131,16 +4101,6 @@
         }
       }
     },
-    "Drop files on the Collect Tray wedge." : {
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "수집 트레이 영역에 파일을 떨어뜨리세요."
-          }
-        }
-      }
-    },
     "Drop files to send them to %@" : {
       "localizations" : {
         "ko" : {
@@ -5027,26 +4987,6 @@
         }
       }
     },
-    "Link Ring" : {
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "링크 링"
-          }
-        }
-      }
-    },
-    "Link Ring shortcut" : {
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "링크 링 단축키"
-          }
-        }
-      }
-    },
     "Link to Windows Is Turned Off" : {
       "localizations" : {
         "ko" : {
@@ -5821,16 +5761,6 @@
         }
       }
     },
-    "No pinned clipboard items." : {
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "고정된 클립보드 항목이 없어요."
-          }
-        }
-      }
-    },
     "No recipients" : {
       "localizations" : {
         "ko" : {
@@ -5857,16 +5787,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "서비스 없음"
-          }
-        }
-      }
-    },
-    "No staged files." : {
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "대기 중인 파일이 없어요."
           }
         }
       }
@@ -6493,16 +6413,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ 앱을 여는 중…"
-          }
-        }
-      }
-    },
-    "Opens the Link Ring at the pointer." : {
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "포인터가 있는 곳에서 링크 링을 열어요."
           }
         }
       }
@@ -7300,16 +7210,6 @@
         }
       }
     },
-    "Play/Pause" : {
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "재생/일시정지"
-          }
-        }
-      }
-    },
     "Poor connection" : {
       "localizations" : {
         "ko" : {
@@ -7386,16 +7286,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ 링크를 여는 QR 코드"
-          }
-        }
-      }
-    },
-    "Quick Actions" : {
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "빠른 작업"
           }
         }
       }
@@ -7634,16 +7524,6 @@
         }
       }
     },
-    "Remove" : {
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "제거"
-          }
-        }
-      }
-    },
     "Remove %@" : {
       "localizations" : {
         "ko" : {
@@ -7700,16 +7580,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "연결 복구"
-          }
-        }
-      }
-    },
-    "Reply" : {
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "답장"
           }
         }
       }
@@ -8165,16 +8035,6 @@
         }
       }
     },
-    "Send All" : {
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "모두 보내기"
-          }
-        }
-      }
-    },
     "Send Files" : {
       "localizations" : {
         "ko" : {
@@ -8201,16 +8061,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "메시지 보내기"
-          }
-        }
-      }
-    },
-    "Send Now" : {
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "지금 보내기"
           }
         }
       }
