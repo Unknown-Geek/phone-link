@@ -9590,12 +9590,12 @@
         }
       }
     },
-    "This Mac couldn't reach your phone over Bluetooth. Keep the phone nearby and try again." : {
+    "This Mac couldn't reach your phone over Bluetooth. Make sure Bluetooth is turned on on your phone and keep it nearby, then try again." : {
       "localizations" : {
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "이 Mac에서 Bluetooth로 휴대폰에 연결하지 못했어요. 휴대폰을 가까이 두고 다시 시도해 주세요."
+            "value" : "이 Mac에서 Bluetooth로 휴대폰에 연결하지 못했어요. 휴대폰의 Bluetooth가 켜져 있는지 확인하고 가까이 둔 뒤 다시 시도해 주세요."
           }
         }
       }

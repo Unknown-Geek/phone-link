@@ -21,17 +21,19 @@ public final class PhoneBluetoothAdapter: PhoneBluetooth, @unchecked Sendable {
     private var channels: [UInt64: RfcommChannelBox] = [:]
     private var nextHandle: UInt64 = 1
 
+    private static let mainCallTimeoutMs = 5_000
+
     public init() {}
 
     public func radioOn() -> Bool {
-        onMain {
+        onMain(timeoutMs: Self.mainCallTimeoutMs, fallback: false) {
             guard let controller = IOBluetoothHostController.default() else { return false }
             return controller.powerState == kBluetoothHCIPowerStateON
         }
     }
 
     public func pairedPhone(names: [String]) -> String? {
-        onMain {
+        onMain(timeoutMs: Self.mainCallTimeoutMs, fallback: nil) {
             let paired = IOBluetoothDevice.pairedDevices() as? [IOBluetoothDevice] ?? []
             return paired.first { BluetoothProximity.isPhone(deviceName: $0.name, phoneNames: names) }?.addressString
         }
@@ -124,10 +126,38 @@ public final class PhoneBluetoothAdapter: PhoneBluetooth, @unchecked Sendable {
     }
 }
 
-/// Runs `work` on the main thread and returns its result.
-private func onMain<T>(_ work: () -> T) -> T {
+/// Runs `work` on the main thread with a bounded wait so a blocked modal loop or quit cannot wedge an
+/// engine Bluetooth worker indefinitely.
+private func onMain<T: Sendable>(timeoutMs: Int, fallback: T, _ work: @escaping @Sendable () -> T) -> T {
     if Thread.isMainThread { return work() }
-    return DispatchQueue.main.sync(execute: work)
+    let box = MainCallBox<T>()
+    DispatchQueue.main.async {
+        box.complete(work())
+    }
+    guard box.done.wait(timeout: .now() + .milliseconds(timeoutMs)) == .success else {
+        AppLog(category: "bluetooth").notice("main-thread Bluetooth call timed out after \(timeoutMs) ms")
+        return fallback
+    }
+    return box.value(fallback: fallback)
+}
+
+private final class MainCallBox<T: Sendable>: @unchecked Sendable {
+    let done = DispatchSemaphore(value: 0)
+    private let lock = NSLock()
+    private var result: T?
+
+    func complete(_ value: T) {
+        lock.lock()
+        result = value
+        lock.unlock()
+        done.signal()
+    }
+
+    func value(fallback: T) -> T {
+        lock.lock()
+        defer { lock.unlock() }
+        return result ?? fallback
+    }
 }
 
 // MARK: - Discovery and pairing
@@ -624,12 +654,15 @@ private final class RfcommChannelBox: NSObject, IOBluetoothRFCOMMChannelDelegate
         }
 
         let length = min(max(1, Int(channel.getMTU())), remaining)
+        write.inFlight = length
         let status = channel.writeAsync(write.bytes.baseAddress!.advanced(by: write.offset), length: UInt16(length), refcon: nil)
         guard status == kIOReturnSuccess else {
-            complete(status)
+            if writes.first === write {
+                write.inFlight = 0
+                complete(status)
+            }
             return
         }
-        write.inFlight = length
     }
 
     /// Ends the first write with `status` and starts the next.

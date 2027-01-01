@@ -6,16 +6,8 @@ import SwiftUI
 @main
 struct PhoneLinkApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var app
-    @AppStorage(PreferenceKeys.showMenuBarExtra) private var showMenuBarExtra = true
 
     var body: some Scene {
-        MenuBarExtra(isInserted: $showMenuBarExtra) {
-            app.environments(PhoneMenu())
-        } label: {
-            Label("Phone Link", image: "MenuBarIcon")
-        }
-        .menuBarExtraStyle(.menu)
-
         Settings {
             app.environments(SettingsView())
         }

@@ -115,16 +115,18 @@ write(icon / "icon.json", json.dumps({
 write(GUI / "Design/AppIcon.svg", svg(1024, 1024,
     '<rect width="1024" height="1024" fill="#FFFFFF"/>' + DISPLAY_BODY + PHONE_BODY))
 
-# ---- menu bar glyph: template image, 18pt high --------------------------------------------------
+# ---- menu bar glyph: template image, 14pt high --------------------------------------------------
 # The display is solid with the phone knocked out of it by a gap; the phone is an outline, so the two
 # devices stay apart at menu bar size. Black + alpha only: the system tints a template image.
+MENU_H = 14
 TOP, BOTTOM, RIGHT = DISPLAY_TOP, QY + PH, QX + PW
-S = 18 / (BOTTOM - TOP)
+S = MENU_H / (BOTTOM - TOP)
 W = (RIGHT - DX) * S
-GAP, STROKE = 1.5, 1.4
+SCALE = MENU_H / 18
+GAP, STROKE = 1.5 * SCALE, 1.4 * SCALE
 mx, my = (lambda v: (v - DX) * S), (lambda v: (v - TOP) * S)
 phone_box = (mx(QX), my(QY), PW * S, PH * S, PR * S)
-menu = svg(W, 18,
+menu = svg(W, MENU_H,
     '<g mask="url(#gap)" fill="#000">'
     f'<path d="{rr(0, 0, DW*S, DH*S, DR*S)}"/>'
     f'<path d="M{mx(CX-40):.2f},{my(DISPLAY_TOP+DH-2):.2f} H{mx(CX+40):.2f} L{mx(CX+54):.2f},{my(FOOT_Y+4):.2f} H{mx(CX-54):.2f} Z"/>'
@@ -132,8 +134,8 @@ menu = svg(W, 18,
     '</g>'
     f'<path d="{rr(*phone_box)} {rr(phone_box[0] + STROKE, phone_box[1] + STROKE, phone_box[2] - 2*STROKE, phone_box[3] - 2*STROKE, phone_box[4] - STROKE)}" '
     'fill="#000" fill-rule="evenodd"/>',
-    f'<mask id="gap" maskUnits="userSpaceOnUse" x="0" y="0" width="{W:.2f}" height="18">'
-    f'<rect width="{W:.2f}" height="18" fill="#fff"/>'
+    f'<mask id="gap" maskUnits="userSpaceOnUse" x="0" y="0" width="{W:.2f}" height="{MENU_H:g}">'
+    f'<rect width="{W:.2f}" height="{MENU_H:g}" fill="#fff"/>'
     f'<path d="{rr(phone_box[0] - GAP, phone_box[1] - GAP, phone_box[2] + 2*GAP, phone_box[3] + 2*GAP, phone_box[4] + GAP)}" fill="#000"/>'
     '</mask>')
 assets = GUI / "PhoneLink/Assets.xcassets"

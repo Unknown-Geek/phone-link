@@ -159,7 +159,7 @@ public final class HotspotModel {
         case let .Bluetooth(error): return fail(UserText.describe(error))
         case .ConsentTimedOut: return fail(String(localized: "Your phone didn't answer. Allow instant hotspot in the notification on your phone, then try again."))
         case .NotTrusted: return fail(String(localized: "Your phone didn't accept this Mac. Reconnect Phone Link and try again."))
-        case .Unreachable: return fail(String(localized: "This Mac couldn't reach your phone over Bluetooth. Keep the phone nearby and try again."))
+        case .Unreachable: return fail(String(localized: "This Mac couldn't reach your phone over Bluetooth. Make sure Bluetooth is turned on on your phone and keep it nearby, then try again."))
         case .SideChannelNotOpen:
             return fail(String(localized: "This Mac couldn't find instant hotspot on your phone over Bluetooth. Make sure instant hotspot is on in Link to Windows. If it is, remove your phone in System Settings › Bluetooth and try again: Phone Link pairs with it again."))
         case .NoAnswer: return fail(String(localized: "Your phone didn't respond. Make sure this Mac is in your phone's list of paired Bluetooth devices, then try again."))

@@ -55,6 +55,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var clipboardShelfPanel: ClipboardShelfPanel?
     private var linkRingPanel: LinkRingPanel?
     private var inboundBannerPanel: NSPanel?
+    private var noticePanel: NSPanel?
+    private var statusBar: StatusBarController?
     private var shareXPC: PhoneShareXPC?
     private var linkRingAnchor = NSPoint.zero
     private var linkRingGlobalMonitor: Any?
@@ -302,30 +304,71 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             .environment(linkRing)
     }
 
-    /// An action that failed, in an alert.
+    /// An action that failed, in a non-modal floating notice so it never blocks the main run loop.
     private func showFailure(_ failure: SettingsFailure) {
-        NSApp.activate()
-        let alert = NSAlert()
-        alert.messageText = failure.title
-        alert.informativeText = failure.message
-        alert.addButton(withTitle: String(localized: "OK"))
-        alert.runModal()
+        showNotice(title: failure.title, message: failure.message, secondary: nil)
     }
 
-    /// An instant hotspot result, in an alert; one that carries the network offers to copy its password.
+    /// An instant hotspot result, in a non-modal floating notice; one that carries the network
+    /// offers to copy its password. Avoids `NSAlert.runModal()`, which deadlocks Quit and Bluetooth
+    /// `DispatchQueue.main` calls while open.
     private func showHotspotOutcome(_ outcome: HotspotModel.Outcome) {
-        NSApp.activate()
-        let alert = NSAlert()
-        alert.messageText = outcome.title
-        alert.informativeText = outcome.message
-        alert.addButton(withTitle: String(localized: "OK"))
-        if outcome.manualJoin != nil {
-            alert.addButton(withTitle: String(localized: "Copy Password"))
+        let secondary: (String, () -> Void)? = outcome.manualJoin.map { join in
+            (String(localized: "Copy Password"), {
+                NSPasteboard.general.clearContents()
+                NSPasteboard.general.setString(join.passphrase, forType: .string)
+            })
         }
+        showNotice(title: outcome.title, message: outcome.message, secondary: secondary)
+    }
 
-        if alert.runModal() == .alertSecondButtonReturn, let join = outcome.manualJoin {
-            NSPasteboard.general.clearContents()
-            NSPasteboard.general.setString(join.passphrase, forType: .string)
+    private func showNotice(title: String, message: String, secondary: (String, () -> Void)?) {
+        let panel = noticePanel ?? makeNoticePanel()
+        noticePanel = panel
+        let view = OutcomeNoticeView(
+            title: title,
+            message: message,
+            secondaryTitle: secondary?.0,
+            onSecondary: { [weak self] in
+                secondary?.1()
+                self?.noticePanel?.orderOut(nil)
+            },
+            onDismiss: { [weak self] in
+                self?.noticePanel?.orderOut(nil)
+            }
+        )
+        let host = NSHostingController(rootView: view)
+        host.sizingOptions = [.preferredContentSize]
+        panel.contentViewController = host
+        panel.title = title
+        panel.contentViewController?.view.layoutSubtreeIfNeeded()
+        placeNoticePanel(panel)
+        panel.orderFrontRegardless()
+    }
+
+    private func makeNoticePanel() -> NSPanel {
+        let panel = KeyablePanel(
+            contentRect: NSRect(x: 0, y: 0, width: 360, height: 120),
+            styleMask: [.borderless, .nonactivatingPanel],
+            backing: .buffered,
+            defer: true
+        )
+        panel.isOpaque = false
+        panel.backgroundColor = .clear
+        panel.hasShadow = true
+        panel.level = .statusBar
+        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+        panel.hidesOnDeactivate = false
+        panel.isReleasedWhenClosed = false
+        return panel
+    }
+
+    private func placeNoticePanel(_ panel: NSPanel) {
+        placeAtTopRight(panel)
+        if let banner = inboundBannerPanel, banner.isVisible {
+            var origin = panel.frame.origin
+            origin.y = banner.frame.minY - panel.frame.height - 8
+            panel.setFrameOrigin(origin)
         }
     }
 
@@ -354,6 +397,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         observeWindows()
         observeInboundBanner()
         showDockBadge()
+        let statusBar = StatusBarController(app: self)
+        self.statusBar = statusBar
+        statusBar.start()
         shareXPC?.start()
         connectedCamera.activateExtension()
         controller.start()
@@ -399,6 +445,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // the async engine stop begins.
         linkRing.clearStagedFiles()
         linkRing.cleanupTemporaryFiles()
+        noticePanel?.orderOut(nil)
+        if NSApp.modalWindow != nil {
+            NSApp.abortModal()
+        }
         guard !terminationRequested else { return .terminateLater }
         terminationRequested = true
 
@@ -417,6 +467,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationWillTerminate(_ notification: Notification) {
         linkRing.clearStagedFiles()
         linkRing.cleanupTemporaryFiles()
+        noticePanel?.orderOut(nil)
+        statusBar?.stop()
         shareXPC?.stop()
     }
 
@@ -507,6 +559,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     // MARK: - Windows
+
+    var isMainWindowOpen: Bool {
+        mainWindow.map { $0.isVisible || $0.isMiniaturized } ?? false
+    }
+
+    func openSettings() {
+        NSApp.activate()
+        if let item = NSApp.mainMenu?.items.first?.submenu?.items.first(where: { $0.keyEquivalent == "," }),
+           let action = item.action {
+            NSApp.sendAction(action, to: item.target, from: item)
+        } else {
+            NSApp.sendAction(Selector(("showSettingsWindow:")), to: nil, from: nil)
+        }
+    }
 
     func showMainWindow() {
         let window = mainWindow ?? makeMainWindow()
@@ -883,6 +949,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func present(_ window: NSWindow) {
+        if window.isMiniaturized {
+            window.deminiaturize(nil)
+        }
         NSApp.setActivationPolicy(.regular)
         window.makeKeyAndOrderFront(nil)
         NSApp.activate()
@@ -935,6 +1004,54 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
 
         NSApp.dockTile.badgeLabel = label
+    }
+}
+
+/// A non-modal floating notice for action outcomes and errors (replaces blocking `NSAlert.runModal()`
+/// so alerts stay visible in menu-bar-only mode and never trap Quit or `DispatchQueue.main`).
+private struct OutcomeNoticeView: View {
+    let title: String
+    let message: String
+    let secondaryTitle: String?
+    let onSecondary: () -> Void
+    let onDismiss: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .top, spacing: 10) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(title)
+                        .font(.headline)
+                    Text(message)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 4)
+                Button(action: onDismiss) {
+                    Image(systemName: "xmark")
+                }
+                .buttonStyle(.borderless)
+                .foregroundStyle(.secondary)
+                .accessibilityLabel("Dismiss")
+            }
+
+            HStack(spacing: 8) {
+                Spacer(minLength: 0)
+                if let secondaryTitle {
+                    Button(secondaryTitle, action: onSecondary)
+                }
+                Button("OK", action: onDismiss)
+                    .keyboardShortcut(.defaultAction)
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+        }
+        .padding(14)
+        .frame(width: 360)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14))
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(title)
     }
 }
 
