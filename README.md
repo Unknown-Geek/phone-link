@@ -126,6 +126,10 @@ which run offline.
 | [`engine/`](engine/README.md) | The Rust core and the `phonelink` command-line tool |
 | [`gui/mac/`](gui/mac/README.md) | The macOS app (SwiftUI) |
 
+## Support
+
+If you find this fork useful, you can support its development on [Buy Me a Coffee](https://buymeacoffee.com/shravanpandala).
+
 ## Credits
 
 Based on the original [**phone-link**](https://github.com/nnnlog/phone-link) repository by Chansol Park (`nlog`).
