@@ -140,6 +140,7 @@ EngineConfig {
         named_streams_close_timeout: 10s,
         mirroring_unrecovered_close: 45s,
         mirroring_over_device_connection: false,
+        direct_only: false,
     },
     features: FeaturesConfig {
         audio: AudioConfig {
@@ -461,6 +462,7 @@ EngineConfig {
         named_streams_close_timeout: 10s,
         mirroring_unrecovered_close: 45s,
         mirroring_over_device_connection: false,
+        direct_only: false,
     },
     features: FeaturesConfig {
         audio: AudioConfig {
