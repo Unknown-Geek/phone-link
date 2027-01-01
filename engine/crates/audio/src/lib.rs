@@ -271,12 +271,33 @@ impl Inner {
         self.publish(st);
 
         let request = wire::command_request(command, &session.key, trigger);
+        let row_id = session.row_id;
+        let playback_state = session.playback_state;
+        let key_len = session.key.len();
         let weak = Arc::downgrade(self);
         let busy = self.config.command_busy;
         let shutdown = self.shutdown.clone();
         self.runtime.spawn(async move {
             match app.request(request).await {
-                Ok(response) => info!(?command, outcome = ?response.outcome, "media command finished"),
+                Ok(response) => {
+                    let payload_keys: Vec<&str> = response.values().map(|v| v.keys().collect()).unwrap_or_default();
+                    let route = response.message.as_ref().and_then(|m| m.route());
+                    let contract_version = response.message.as_ref().map(|m| m.contract_version());
+                    info!(
+                        ?command,
+                        outcome = ?response.outcome,
+                        result = ?response.result,
+                        local_gate = ?response.local_gate,
+                        canceled_by_caller = response.canceled_by_caller,
+                        ?route,
+                        ?contract_version,
+                        ?payload_keys,
+                        row_id,
+                        playback_state,
+                        key_len,
+                        "media command finished"
+                    );
+                }
                 Err(e) => warn!(?command, error = %e, "media command not sent"),
             }
             drop(app);
