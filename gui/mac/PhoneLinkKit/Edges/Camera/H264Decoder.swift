@@ -77,12 +77,19 @@ final class H264Decoder {
             let bytes = raw.bindMemory(to: UInt8.self)
             guard let base = bytes.baseAddress else { return }
 
-            let detectedHevc = ranges.contains { range in
+            func isHevcParameterSet(_ range: Range<Int>, type: UInt8) -> Bool {
                 guard range.count >= 3 else { return false }
                 let b0 = bytes[range.lowerBound]
                 let b1 = bytes[range.lowerBound + 1]
-                return (b0 & 0x80) == 0 && ((b0 >> 1) & 0x3F) == 32 && (b1 & 0x07) >= 1
+                // Require base-layer HEVC headers (nuh_layer_id == 0, nuh_temporal_id_plus1 >= 1).
+                // Checking bit 0 of b0 prevents H.264 non-IDR P-slices (0x41, nal_ref_idc=2, type=1)
+                // from colliding with HEVC VPS (0x40, type=32).
+                return (b0 & 0x81) == 0 && ((b0 >> 1) & 0x3F) == type && (b1 >> 3) == 0 && (b1 & 0x07) >= 1
             }
+
+            let detectedHevc = ranges.contains { isHevcParameterSet($0, type: 32) }
+                && ranges.contains { isHevcParameterSet($0, type: 33) }
+                && ranges.contains { isHevcParameterSet($0, type: 34) }
             let detectedH264 = !detectedHevc && ranges.contains { range in
                 !range.isEmpty && (bytes[range.lowerBound] & 0x1F) == 7
             } && ranges.contains { range in
