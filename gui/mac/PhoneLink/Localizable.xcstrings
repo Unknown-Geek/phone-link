@@ -555,16 +555,6 @@
         }
       }
     },
-    "%lld characters" : {
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld자"
-          }
-        }
-      }
-    },
     "%lld files" : {
       "localizations" : {
         "en" : {
@@ -889,16 +879,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "알림 가려짐"
-          }
-        }
-      }
-    },
-    "All" : {
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "전체"
           }
         }
       }
@@ -2312,26 +2292,6 @@
         }
       }
     },
-    "Clear Search" : {
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "검색 지우기"
-          }
-        }
-      }
-    },
-    "Clear Unpinned" : {
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "고정되지 않은 항목 지우기"
-          }
-        }
-      }
-    },
     "Clear WhatsApp Data?" : {
       "localizations" : {
         "ko" : {
@@ -2368,46 +2328,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "클릭하면 %@ 모드로 바뀌어요"
-          }
-        }
-      }
-    },
-    "Clipboard History" : {
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "클립보드 기록"
-          }
-        }
-      }
-    },
-    "Clipboard Shelf" : {
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "클립보드 보관함"
-          }
-        }
-      }
-    },
-    "Clipboard Shelf shortcut" : {
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "클립보드 보관함 단축키"
-          }
-        }
-      }
-    },
-    "Clipboard history is available once Phone Link is connected." : {
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Phone Link에 연결되면 클립보드 기록을 사용할 수 있어요."
           }
         }
       }
@@ -3433,16 +3353,6 @@
         }
       }
     },
-    "Couldn't Save Image" : {
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "이미지를 저장하지 못했어요"
-          }
-        }
-      }
-    },
     "Couldn't Save the Photo" : {
       "localizations" : {
         "ko" : {
@@ -4241,16 +4151,6 @@
         }
       }
     },
-    "Exclude one-time codes" : {
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "일회용 코드 제외"
-          }
-        }
-      }
-    },
     "Expires in %lld min" : {
       "localizations" : {
         "ko" : {
@@ -4348,16 +4248,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "휴대폰이 이 Mac과 공유하는 파일은 다운로드 › Mobile Devices에 저장돼요."
-          }
-        }
-      }
-    },
-    "Filter" : {
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "필터"
           }
         }
       }
@@ -4695,16 +4585,6 @@
         }
       }
     },
-    "Images" : {
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "이미지"
-          }
-        }
-      }
-    },
     "Images Not Added" : {
       "localizations" : {
         "ko" : {
@@ -4827,16 +4707,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "데이터 유지"
-          }
-        }
-      }
-    },
-    "Keep clipboard history" : {
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "클립보드 기록 보관"
           }
         }
       }
@@ -5073,16 +4943,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "연결된 ID"
-          }
-        }
-      }
-    },
-    "Links" : {
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "링크"
           }
         }
       }
@@ -5727,26 +5587,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "이 Mac에 있는 어떤 앱도 이 항목을 열지 못했어요."
-          }
-        }
-      }
-    },
-    "No clipboard items yet." : {
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "아직 클립보드 항목이 없어요."
-          }
-        }
-      }
-    },
-    "No items match your search." : {
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "검색과 일치하는 항목이 없어요."
           }
         }
       }
@@ -7200,16 +7040,6 @@
         }
       }
     },
-    "Pinned items are never removed automatically." : {
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "고정한 항목은 자동으로 삭제되지 않아요."
-          }
-        }
-      }
-    },
     "Play" : {
       "localizations" : {
         "ko" : {
@@ -7958,16 +7788,6 @@
         }
       }
     },
-    "Save to Disk…" : {
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "디스크에 저장…"
-          }
-        }
-      }
-    },
     "Scan the QR Code with Your Phone" : {
       "localizations" : {
         "ko" : {
@@ -8031,16 +7851,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "앱 검색"
-          }
-        }
-      }
-    },
-    "Search clipboard history" : {
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "클립보드 기록 검색"
           }
         }
       }
@@ -10482,16 +10292,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "고정 해제"
-          }
-        }
-      }
-    },
-    "Unpinned item limit: %lld" : {
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "고정되지 않은 항목 한도: %lld"
           }
         }
       }

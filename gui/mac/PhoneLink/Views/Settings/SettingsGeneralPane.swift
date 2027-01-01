@@ -10,11 +10,9 @@ struct SettingsGeneralPane: View {
     @Environment(SettingsModel.self) private var model
     @Environment(EngineController.self) private var controller
     @Environment(WallpaperModel.self) private var wallpaper
-    @Environment(ClipboardShelfModel.self) private var clipboardShelf
     @Environment(EarbudSwitcherModel.self) private var earbuds
     @AppStorage(PreferenceKeys.showMenuBarExtra) private var showMenuBarExtra = true
     @AppStorage(PreferenceKeys.showWindowAtLaunch) private var showWindowAtLaunch = true
-    @AppStorage(PreferenceKeys.clipboardShelfShortcut) private var clipboardShelfShortcut = GlobalShortcut.clipboardShelfDefault.rawValue
     /// The login item's state as macOS reports it; read when the pane appears and when the app becomes
     /// active (the user changes it in System Settings).
     @State private var loginItem: SMAppService.Status?
@@ -65,46 +63,6 @@ struct SettingsGeneralPane: View {
                 }
             }
             Section {
-                if clipboardShelf.settingsAvailable {
-                    Toggle(
-                        "Keep clipboard history",
-                        isOn: Binding(
-                            get: { clipboardShelf.settings?.enabled ?? false },
-                            set: { clipboardShelf.setHistoryEnabled($0) }
-                        )
-                    )
-                    Toggle(
-                        "Exclude one-time codes",
-                        isOn: Binding(
-                            get: { clipboardShelf.settings?.excludeOtpCodes ?? true },
-                            set: { clipboardShelf.setExcludeOtpCodes($0) }
-                        )
-                    )
-                    .disabled(!(clipboardShelf.settings?.enabled ?? false))
-                    Stepper(
-                        value: Binding(
-                            get: { Int(clipboardShelf.settings?.unpinnedLimit ?? 100) },
-                            set: { clipboardShelf.setUnpinnedLimit(UInt32(max(20, min(500, $0)))) }
-                        ),
-                        in: 20...500,
-                        step: 10
-                    ) {
-                        Text("Unpinned item limit: \(Int(clipboardShelf.settings?.unpinnedLimit ?? 100))")
-                    }
-                    .disabled(!(clipboardShelf.settings?.enabled ?? false))
-                }
-                Picker("Clipboard Shelf shortcut", selection: $clipboardShelfShortcut) {
-                    ForEach(GlobalShortcut.clipboardShelfChoices) { shortcut in
-                        Text(shortcut.display).tag(shortcut.rawValue)
-                    }
-                    Text("Off").tag(GlobalShortcut.disabledRawValue)
-                }
-            } header: {
-                Text("Clipboard History")
-            } footer: {
-                Text("Pinned items are never removed automatically.")
-            }
-            Section {
                 if earbuds.bluetoothOn {
                     Picker("Primary Earbuds", selection: primaryEarbud) {
                         Text("None").tag(String?.none)
@@ -143,15 +101,11 @@ struct SettingsGeneralPane: View {
         .onAppear {
             loginItem = SMAppService.mainApp.status
             model.reload()
-            clipboardShelf.reloadSettings()
             earbuds.refresh()
         }
         // Back from approving the login item in System Settings.
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             loginItem = SMAppService.mainApp.status
-        }
-        .onChange(of: clipboardShelfShortcut) { _, _ in
-            NotificationCenter.default.post(name: .clipboardShelfShortcutChanged, object: nil)
         }
         .alert(loginItemFailure ?? "", isPresented: loginItemFailurePresented) {
         } message: {

@@ -100,7 +100,6 @@ final class StatusBarController: NSObject {
 
         menu.addItem(.separator())
         menu.addItem(actionItem(String(localized: "Open Phone Link")) { [weak app] in app?.navigator.showWindow() })
-        menu.addItem(actionItem(String(localized: "Clipboard Shelf")) { [weak app] in app?.clipboardShelf.showPanel() })
         menu.addItem(actionItem(String(localized: "Settings…"), keyEquivalent: ",") { [weak app] in app?.openSettings() })
 
         let moreItem = NSMenuItem(title: String(localized: "More"), action: nil, keyEquivalent: "")

@@ -24,8 +24,6 @@ public enum PreferenceKeys {
     /// The user read, on this Mac, that calls placed and answered here stay on the phone (shown the
     /// first time call control is switched on).
     public static let callControlIntroShown = "callControlIntroShown"
-    /// The global shortcut that opens the Clipboard Shelf (`GlobalShortcut` raw value, or `none`).
-    public static let clipboardShelfShortcut = "clipboardShelfShortcut"
     /// The Bluetooth MAC address of the earbuds or headset the Earbuds tile pulls to this Mac and
     /// releases back to the phone.
     public static let primaryEarbudAddress = "primaryEarbudAddress"
