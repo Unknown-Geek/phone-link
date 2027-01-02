@@ -3,9 +3,9 @@ import Foundation
 
 /// The phone's storage in the Finder: one domain per phone, served by the app over its connection
 /// (`HostConnection`). Opening a file downloads it; a new file or folder goes to the phone; a rename
-/// or a move inside the domain renames or moves it there; a delete deletes it there (the phone keeps
-/// deleted files in its own recycle bin). Moving an item to the Trash sends nothing, so the file stays
-/// on the phone. An item the phone did not delete is put back.
+/// or a move inside the domain renames or moves it there; moving an item to the Trash (Cmd+Delete)
+/// or deleting it deletes it on the phone (the phone keeps deleted files in its own recycle bin).
+/// An item the phone did not delete is put back.
 final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension, NSFileProviderServicing, NSFileProviderThumbnailing {
     private let domain: NSFileProviderDomain
     private var domainID: String { domain.identifier.rawValue }
@@ -248,9 +248,15 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension, 
         }
 
         if item.parentItemIdentifier == .trashContainer {
-            // Moved to the Trash: nothing is sent; the file stays on the phone.
-            record(identifier) { current, error in
-                finish(current.map { FileProviderItem($0.record, inTrash: true) }, error)
+            // Read the item first because the engine removes its row once delete succeeds.
+            record(identifier) { [domainID] current, error in
+                guard let current else { return finish(nil, error) }
+                HostConnection.shared.withHost({ finish(nil, $0) }) { host in
+                    host.delete(domain: domainID, identifier: engineIdentifier(identifier)) { error in
+                        if let error = providerError(error) { return finish(nil, error) }
+                        finish(FileProviderItem(current.record, inTrash: true), nil)
+                    }
+                }
             }
             return progress
         }
@@ -291,6 +297,12 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension, 
         HostConnection.shared.withHost({ finish($0) }) { [domainID, weak self] host in
             host.delete(domain: domainID, identifier: engineIdentifier(identifier)) { [weak self] error in
                 guard let error = providerError(error) else { return finish(nil) }
+
+                // Already removed on the phone (e.g., deleted when moved to the Trash).
+                if (error as NSError).domain == NSFileProviderErrorDomain,
+                   (error as NSError).code == NSFileProviderError.Code.noSuchItem.rawValue {
+                    return finish(nil)
+                }
 
                 // Unreachable: the system tries again later. Anything else stays on the phone.
                 if (error as NSError).domain == NSFileProviderErrorDomain,

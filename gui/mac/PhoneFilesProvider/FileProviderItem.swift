@@ -6,7 +6,7 @@ import UniformTypeIdentifiers
 /// root and a phone item can only be read and added to; the phone has no entry for it to rename.
 final class FileProviderItem: NSObject, NSFileProviderItem {
     let record: PhoneFileRecord
-    /// The user moved it to the Trash; it is still on the phone.
+    /// Whether the extension is completing a move to the Trash after deleting the item on the phone.
     let inTrash: Bool
 
     init(_ record: PhoneFileRecord, inTrash: Bool = false) {
