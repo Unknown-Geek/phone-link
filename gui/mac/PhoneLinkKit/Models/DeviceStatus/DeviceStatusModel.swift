@@ -23,22 +23,27 @@ public final class DeviceStatusModel {
     @ObservationIgnored private var showing: DeviceStatusAlert?
     /// Presents the queue until it is empty.
     @ObservationIgnored private(set) var presentation: Task<Void, Never>?
+    /// Ensures auto-enabling runs at most once per connection session so manual off isn't reverted.
+    @ObservationIgnored private var autoEnabledBluetoothForSession = false
 
     private let api: any DeviceStatusApiProtocol
+    private let defaults: UserDefaults
     private let present: DeviceStatusAlertPresenter
     private let openSettings: @MainActor () -> Void
 
     public convenience init(api: any DeviceStatusApiProtocol, hub: EngineEventHub) {
-        self.init(api: api, hub: hub, present: Self.runAlert, openSettings: Self.openSettingsWindow)
+        self.init(api: api, hub: hub, defaults: .standard, present: Self.runAlert, openSettings: Self.openSettingsWindow)
     }
 
     init(
         api: any DeviceStatusApiProtocol,
         hub: EngineEventHub,
+        defaults: UserDefaults = .standard,
         present: @escaping DeviceStatusAlertPresenter,
         openSettings: @escaping @MainActor () -> Void
     ) {
         self.api = api
+        self.defaults = defaults
         self.present = present
         self.openSettings = openSettings
 
@@ -92,6 +97,27 @@ public final class DeviceStatusModel {
             dndActive = false
         }
         phoneDndSnapshot.update(dndActive)
+        enableBluetoothIfNeeded()
+    }
+
+    /// Sends Bluetooth ON once per connection session when the preference is enabled and the phone
+    /// reports Bluetooth off.
+    public func enableBluetoothIfNeeded() {
+        guard let status, status.live else {
+            autoEnabledBluetoothForSession = false
+            return
+        }
+        guard defaults.object(forKey: PreferenceKeys.autoEnablePhoneBluetooth) as? Bool ?? true else { return }
+        guard !autoEnabledBluetoothForSession else { return }
+        switch status.bluetooth {
+        case .off:
+            autoEnabledBluetoothForSession = true
+            toggleBluetooth()
+        case .on:
+            autoEnabledBluetoothForSession = true
+        case .unknown:
+            break
+        }
     }
 
     private func handle(_ event: EngineEvent) {
@@ -108,7 +134,10 @@ public final class DeviceStatusModel {
             case .lowBatteryNotificationActivated:
                 openSettings()
             }
-        case .resync(feature: .deviceStatus), .phoneSession, .allFeaturesDisabled, .phoneChanged, .phoneUnlinked, .accountRemoved:
+        case .phoneChanged, .phoneUnlinked, .accountRemoved:
+            autoEnabledBluetoothForSession = false
+            reload()
+        case .resync(feature: .deviceStatus), .phoneSession, .allFeaturesDisabled:
             reload()
         default:
             break

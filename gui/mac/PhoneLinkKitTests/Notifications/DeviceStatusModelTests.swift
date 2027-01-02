@@ -9,14 +9,20 @@ import PhoneLinkEngine
     private let hub = EngineEventHub()
     private let alerts = AlertSpy()
     private let settings = SettingsOpenCounter()
+    private let defaults: UserDefaults
     private let model: DeviceStatusModel
 
     init() {
         let alerts = alerts
         let settings = settings
+        let suiteName = "DeviceStatusModelTests.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defaults.removePersistentDomain(forName: suiteName)
+        self.defaults = defaults
         model = DeviceStatusModel(
             api: api,
             hub: hub,
+            defaults: defaults,
             present: { await alerts.present($0) },
             openSettings: { settings.count += 1 }
         )
@@ -431,6 +437,41 @@ import PhoneLinkEngine
         #expect(model.bluetoothTile?.isEnabled == false)
         model.toggleBluetooth()
         #expect(api.bluetoothCommands == [false, true])
+    }
+
+    @Test func autoEnablesBluetoothOncePerConnection() {
+        start(makeStatus(live: true, bluetooth: .off))
+        #expect(api.bluetoothCommands == [true])
+
+        // Still off while connected: do not fight the user.
+        api.update { $0.status = .success(makeStatus(live: true, bluetooth: .off)) }
+        hub.post(.deviceStatus(change: .changed))
+        #expect(api.bluetoothCommands == [true])
+
+        // Disconnect and reconnect with Bluetooth off: triggers once again.
+        api.update { $0.status = .success(makeStatus(live: false, bluetooth: .off)) }
+        hub.post(.deviceStatus(change: .changed))
+        api.update { $0.status = .success(makeStatus(live: true, bluetooth: .off)) }
+        hub.post(.deviceStatus(change: .changed))
+        #expect(api.bluetoothCommands == [true, true])
+
+        // Disabled preference skips auto-enable.
+        defaults.set(false, forKey: PreferenceKeys.autoEnablePhoneBluetooth)
+        api.update { $0.status = .success(makeStatus(live: false, bluetooth: .off)) }
+        hub.post(.deviceStatus(change: .changed))
+        api.update { $0.status = .success(makeStatus(live: true, bluetooth: .off)) }
+        hub.post(.deviceStatus(change: .changed))
+        #expect(api.bluetoothCommands == [true, true])
+
+        // Connecting while already on marks the session so turning it off manually isn't reverted.
+        defaults.set(true, forKey: PreferenceKeys.autoEnablePhoneBluetooth)
+        api.update { $0.status = .success(makeStatus(live: false, bluetooth: .on)) }
+        hub.post(.deviceStatus(change: .changed))
+        api.update { $0.status = .success(makeStatus(live: true, bluetooth: .on)) }
+        hub.post(.deviceStatus(change: .changed))
+        api.update { $0.status = .success(makeStatus(live: true, bluetooth: .off)) }
+        hub.post(.deviceStatus(change: .changed))
+        #expect(api.bluetoothCommands == [true, true])
     }
 }
 

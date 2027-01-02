@@ -9,10 +9,12 @@ private let log = AppLog(category: "settings")
 struct SettingsGeneralPane: View {
     @Environment(SettingsModel.self) private var model
     @Environment(EngineController.self) private var controller
+    @Environment(DeviceStatusModel.self) private var deviceStatus
     @Environment(WallpaperModel.self) private var wallpaper
     @Environment(EarbudSwitcherModel.self) private var earbuds
     @AppStorage(PreferenceKeys.showMenuBarExtra) private var showMenuBarExtra = true
     @AppStorage(PreferenceKeys.showWindowAtLaunch) private var showWindowAtLaunch = true
+    @AppStorage(PreferenceKeys.autoEnablePhoneBluetooth) private var autoEnablePhoneBluetooth = true
     /// The login item's state as macOS reports it; read when the pane appears and when the app becomes
     /// active (the user changes it in System Settings).
     @State private var loginItem: SMAppService.Status?
@@ -55,6 +57,13 @@ struct SettingsGeneralPane: View {
                 .disabled(!model.clipboardToggleApplies)
                 SettingsRemoteControlRow()
                 SettingsMediaControlsRows()
+                Toggle(isOn: $autoEnablePhoneBluetooth) {
+                    Text("Turn on phone Bluetooth when connected")
+                    Text("Automatically turns on your phone's Bluetooth each time it connects so Hotspot and Calls are ready.")
+                }
+                .onChange(of: autoEnablePhoneBluetooth) { _, enabled in
+                    if enabled { deviceStatus.enableBluetoothIfNeeded() }
+                }
             } header: {
                 Text(controller.phone?.name ?? String(localized: "Phone"))
             } footer: {

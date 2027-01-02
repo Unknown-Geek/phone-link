@@ -1467,6 +1467,16 @@
         }
       }
     },
+    "Automatically turns on your phone's Bluetooth each time it connects so Hotspot and Calls are ready." : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "핫스팟과 통화를 바로 사용할 수 있도록 연결될 때마다 휴대폰의 Bluetooth를 자동으로 켭니다."
+          }
+        }
+      }
+    },
     "Bluetooth" : {
       "localizations" : {
         "ko" : {
@@ -9702,6 +9712,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "이 Mac에서 휴대폰 문자 메시지를 읽고 보내려면 메시지를 켜 주세요."
+          }
+        }
+      }
+    },
+    "Turn on phone Bluetooth when connected" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "연결될 때 휴대폰 Bluetooth 켜기"
           }
         }
       }
