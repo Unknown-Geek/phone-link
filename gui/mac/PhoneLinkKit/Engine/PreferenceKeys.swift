@@ -2,6 +2,8 @@
 public enum PreferenceKeys {
     /// Whether the menu bar extra is shown (HIG: the user decides; default on).
     public static let showMenuBarExtra = "showMenuBarExtra"
+    /// Whether the Dock icon shows the combined unread count badge (default on).
+    public static let showDockBadge = "showDockBadge"
     /// Whether the main window opens when the app launches (default on).
     public static let showWindowAtLaunch = "showWindowAtLaunch"
     /// The Settings window's selected pane.

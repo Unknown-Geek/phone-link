@@ -8001,6 +8001,16 @@
         }
       }
     },
+    "Show unread badge on Dock icon" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dock 아이콘에 읽지 않은 수 배지 표시"
+          }
+        }
+      }
+    },
     "Show photos on this Mac" : {
       "localizations" : {
         "ko" : {

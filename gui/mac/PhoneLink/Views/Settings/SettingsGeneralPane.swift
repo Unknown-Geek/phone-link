@@ -13,6 +13,7 @@ struct SettingsGeneralPane: View {
     @Environment(WallpaperModel.self) private var wallpaper
     @Environment(EarbudSwitcherModel.self) private var earbuds
     @AppStorage(PreferenceKeys.showMenuBarExtra) private var showMenuBarExtra = true
+    @AppStorage(PreferenceKeys.showDockBadge) private var showDockBadge = true
     @AppStorage(PreferenceKeys.showWindowAtLaunch) private var showWindowAtLaunch = true
     @AppStorage(PreferenceKeys.autoEnablePhoneBluetooth) private var autoEnablePhoneBluetooth = false
     /// The login item's state as macOS reports it; read when the pane appears and when the app becomes
@@ -42,6 +43,7 @@ struct SettingsGeneralPane: View {
                 }
                 Toggle("Open the Phone Link window at launch", isOn: $showWindowAtLaunch)
                 Toggle("Show Phone Link in the menu bar", isOn: $showMenuBarExtra)
+                Toggle("Show unread badge on Dock icon", isOn: $showDockBadge)
             }
             Section {
                 Toggle(isOn: $model.sharesClipboard) {

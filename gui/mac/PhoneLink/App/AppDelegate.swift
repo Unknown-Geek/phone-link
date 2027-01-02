@@ -55,6 +55,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var observers: [(NotificationCenter, NSObjectProtocol)] = []
     private var lastWifiSsid: String?
     private var networkReconnectTask: Task<Void, Never>?
+    private var lastDockBadgeLabel: String?
     /// Quitting was answered `terminateLater`; the reply is sent once.
     private var terminationRequested = false
     private var terminationReplied = false
@@ -884,6 +885,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         observers.append((center, key))
         observers.append((center, close))
+
+        let defaults = center.addObserver(forName: UserDefaults.didChangeNotification, object: UserDefaults.standard, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated {
+                self?.applyDockBadgeVisibility()
+            }
+        }
+        observers.append((center, defaults))
     }
 
     private static func isAppWindow(_ window: NSWindow) -> Bool {
@@ -904,7 +912,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
         }
 
-        NSApp.dockTile.badgeLabel = label
+        lastDockBadgeLabel = label
+        applyDockBadgeVisibility()
+    }
+
+    private func applyDockBadgeVisibility() {
+        let shown = UserDefaults.standard.object(forKey: PreferenceKeys.showDockBadge) as? Bool ?? true
+        NSApp.dockTile.badgeLabel = shown ? lastDockBadgeLabel : nil
     }
 }
 
