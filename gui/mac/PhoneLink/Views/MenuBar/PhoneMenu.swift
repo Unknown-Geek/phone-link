@@ -10,6 +10,7 @@ struct PhoneControlGroups: View {
     let deviceStatus: DeviceStatusModel
     let hotspot: HotspotModel
     let files: FileTransferModel
+    let phoneFiles: PhoneFilesModel
     let navigator: AppNavigator
     let mirroring: ScreenMirroringModel
     let earbuds: EarbudSwitcherModel
@@ -22,6 +23,7 @@ struct PhoneControlGroups: View {
             || hotspot.item != nil
             || deviceStatus.ringMyPhone != nil
             || files.canSend
+            || phoneFiles.canShowInFinder
             || mirroring.isOffered
             || earbuds.tile != nil
 
@@ -33,6 +35,7 @@ struct PhoneControlGroups: View {
             HotspotItem(hotspot: hotspot)
             RingPhoneItems(deviceStatus: deviceStatus)
             SendFilesItem(files: files, navigator: navigator)
+            ShowInFinderItem(phoneFiles: phoneFiles)
             PhoneScreenItem(mirroring: mirroring)
             EarbudItem(earbuds: earbuds)
         }
@@ -44,7 +47,7 @@ struct PhoneControlGroups: View {
     /// Any group shows.
     var showsAnything: Bool {
         deviceStatus.doNotDisturb != nil || deviceStatus.ringer != nil || hotspot.item != nil
-            || deviceStatus.ringMyPhone != nil || files.canSend || mirroring.isOffered
+            || deviceStatus.ringMyPhone != nil || files.canSend || phoneFiles.canShowInFinder || mirroring.isOffered
             || earbuds.tile != nil || (media.isShown && media.selected != nil)
     }
 }
@@ -99,6 +102,21 @@ private struct RingPhoneItems: View {
                     Label(ring.title, systemImage: ring.symbol)
                 }
                 .disabled(!ring.isEnabled)
+            }
+        }
+    }
+}
+
+/// Open the phone's storage in Finder; nothing while phone files isn't running or allowed.
+private struct ShowInFinderItem: View {
+    let phoneFiles: PhoneFilesModel
+
+    var body: some View {
+        if phoneFiles.canShowInFinder {
+            Button {
+                Task { await phoneFiles.showInFinder() }
+            } label: {
+                Label("Show in Finder", systemImage: "folder")
             }
         }
     }

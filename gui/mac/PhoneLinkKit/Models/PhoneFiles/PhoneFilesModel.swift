@@ -102,6 +102,9 @@ public final class PhoneFilesModel {
     /// The feature runs but the phone has not granted access to its files.
     public var needsPermission: Bool { state?.running == true && state?.permissionGranted == false }
 
+    /// The phone's storage is enabled, running, and allowed on the phone so Finder can open it.
+    public var canShowInFinder: Bool { available && enabled && state?.running == true && !needsPermission }
+
     /// Asks the phone for access to its files (it prompts).
     public func requestPermission() async {
         do {

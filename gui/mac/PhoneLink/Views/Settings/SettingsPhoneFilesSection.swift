@@ -14,6 +14,18 @@ struct PhoneFilesSection: View {
                     Text("Show phone files in the Finder")
                     Text("Browse, open, copy, rename and delete your phone's files from the Finder sidebar")
                 }
+                if model.canShowInFinder {
+                    LabeledContent {
+                        Button("Show in Finder") {
+                            Task { await model.showInFinder() }
+                        }
+                    } label: {
+                        if let storage = model.storageStatus {
+                            Text(storage)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                }
                 if model.needsPermission {
                     LabeledContent {
                         Button(model.permissionRequested ? "Ask Again" : "Send Request to Phone") {

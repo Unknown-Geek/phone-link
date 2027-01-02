@@ -5,7 +5,7 @@ import PhoneLinkEngine
 /// the state stays readable at a glance ("Ringer" / "Vibrate").
 public struct PhoneControlTile: Equatable, Identifiable, Sendable {
     public enum Kind: Sendable {
-        case doNotDisturb, ringer, bluetooth, findPhone, hotspot, sendFiles, phoneScreen, camera, earbuds, clipboard
+        case doNotDisturb, ringer, bluetooth, findPhone, hotspot, sendFiles, phoneScreen, phoneFiles, camera, earbuds, clipboard
     }
 
     public let id: Kind

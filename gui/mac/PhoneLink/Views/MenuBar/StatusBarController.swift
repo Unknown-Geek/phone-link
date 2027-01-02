@@ -128,6 +128,7 @@ final class StatusBarController: NSObject {
         let deviceStatus = app.deviceStatus
         let hotspot = app.hotspot
         let files = app.fileTransfer
+        let phoneFiles = app.phoneFiles
         let mirroring = app.mirroring
         let earbuds = app.earbuds
         let media = app.mediaControls
@@ -158,6 +159,7 @@ final class StatusBarController: NSObject {
             || hotspot.item != nil
             || deviceStatus.ringMyPhone != nil
             || files.canSend
+            || phoneFiles.canShowInFinder
             || mirroring.isOffered
             || earbuds.tile != nil
 
@@ -209,6 +211,13 @@ final class StatusBarController: NSObject {
                     // Run after NSMenu finishes dismissing so activation and front ordering aren't overridden.
                     DispatchQueue.main.async {
                         app?.navigator.showSendFiles()
+                    }
+                })
+            }
+            if phoneFiles.canShowInFinder {
+                menu.addItem(actionItem(String(localized: "Show in Finder"), symbol: "folder") {
+                    DispatchQueue.main.async {
+                        Task { await phoneFiles.showInFinder() }
                     }
                 })
             }

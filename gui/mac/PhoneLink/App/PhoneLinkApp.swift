@@ -42,6 +42,7 @@ struct PhoneCommands: Commands {
                     deviceStatus: app.deviceStatus,
                     hotspot: app.hotspot,
                     files: app.fileTransfer,
+                    phoneFiles: app.phoneFiles,
                     navigator: app.navigator,
                     mirroring: app.mirroring,
                     earbuds: app.earbuds,

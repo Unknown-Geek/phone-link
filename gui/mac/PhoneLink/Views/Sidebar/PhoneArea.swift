@@ -286,6 +286,7 @@ private struct PhoneControlTiles: View {
     @Environment(ScreenMirroringModel.self) private var mirroring
     @Environment(EarbudSwitcherModel.self) private var earbuds
     @Environment(FileTransferModel.self) private var files
+    @Environment(PhoneFilesModel.self) private var phoneFiles
     @Environment(SettingsModel.self) private var settings
     @Environment(AppNavigator.self) private var navigator
 
@@ -311,6 +312,7 @@ private struct PhoneControlTiles: View {
             deviceStatus.findPhoneTile,
             files.canSend ? PhoneControlTile(.sendFiles, String(localized: "Send Files"), symbol: "arrow.up.doc") : nil,
             mirroring.isOffered ? PhoneControlTile(.phoneScreen, String(localized: "Phone Screen"), symbol: "apps.iphone") : nil,
+            phoneFiles.canShowInFinder ? PhoneControlTile(.phoneFiles, String(localized: "Phone Files"), symbol: "folder") : nil,
             earbuds.tile,
             settings.clipboardTile,
         ]
@@ -335,6 +337,8 @@ private struct PhoneControlTiles: View {
         case .phoneScreen:
             NSApp.activate()
             mirroring.openPhoneScreen()
+        case .phoneFiles:
+            Task { await phoneFiles.showInFinder() }
         case .camera: break
         case .earbuds: earbuds.toggle()
         case .clipboard: settings.toggleClipboardSharing()
