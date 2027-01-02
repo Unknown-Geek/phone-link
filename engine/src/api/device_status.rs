@@ -339,6 +339,11 @@ impl DeviceStatusApi {
         self.run(|f, phone| f.cycle_ringer_mode(phone).into())
     }
 
+    /// Turns the phone's Bluetooth on (`12`) or off (`0`) while the phone is connected.
+    pub fn set_bluetooth(&self, on: bool) -> Result<StatusControlOutcome, FeatureApiError> {
+        self.run(|f, phone| f.set_bluetooth(phone, on).into())
+    }
+
     /// Rings the phone: the control counts down while the phone rings.
     pub fn ring_my_phone(&self) -> Result<StatusControlOutcome, FeatureApiError> {
         self.run(|f, phone| f.ring_my_phone(phone).into())

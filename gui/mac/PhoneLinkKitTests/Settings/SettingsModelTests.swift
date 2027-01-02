@@ -1198,6 +1198,10 @@ private final class SettingsFakeDeviceStatus: DeviceStatusApiProtocol, @unchecke
         preconditionFailure("the settings do not call \(#function)")
     }
 
+    func setBluetooth(on: Bool) throws -> StatusControlOutcome {
+        preconditionFailure("the settings do not call \(#function)")
+    }
+
     func status() throws -> PhoneStatus {
         preconditionFailure("the settings do not call \(#function)")
     }

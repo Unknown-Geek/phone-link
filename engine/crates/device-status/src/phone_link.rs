@@ -50,6 +50,12 @@ pub mod command {
     pub const LAUNCH_DO_NOT_DISTURB_SETTINGS: i32 = 9;
 }
 
+/// `deviceStatusCommandValue` for [`command::BLUETOOTH`].
+pub mod bluetooth_value {
+    pub const OFF: i32 = 0;
+    pub const ON: i32 = 12;
+}
+
 /// The sync request (App `/devicestatus`): a legacy request with default options (not
 /// user-initiated, priority `100`) whose `correlationVector` is its trace correlation id.
 ///
@@ -84,11 +90,21 @@ pub fn command_request(command_type: i32, value: i32, trigger: &str) -> AppReque
         .with_trace(trace)
 }
 
-/// Sends `request` without waiting; only its outcome is logged.
+/// Sends `request` without waiting; only its outcome and safe response metadata are logged.
 pub(crate) fn spawn_request(runtime: &Handle, app: Arc<AppLayer>, request: AppRequest, what: &'static str) {
     runtime.spawn(async move {
         match app.request(request).await {
-            Ok(response) => info!(what, outcome = ?response.outcome, "device-status request finished"),
+            Ok(response) => {
+                let payload_keys: Vec<&str> = response.values().map(|v| v.keys().collect()).unwrap_or_default();
+                info!(
+                    what,
+                    outcome = ?response.outcome,
+                    result = ?response.result,
+                    local_gate = ?response.local_gate,
+                    ?payload_keys,
+                    "device-status request finished"
+                );
+            }
             Err(e) => warn!(what, error = %e, "device-status request not sent"),
         }
     });

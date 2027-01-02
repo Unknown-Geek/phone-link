@@ -275,7 +275,7 @@ private struct ConnectionNotice: View {
 }
 
 /// The phone's controls, two per row, each only while the phone offers it: Do Not Disturb, Ringer,
-/// Hotspot, Find Phone, Send Files, Phone Screen, Earbuds, Share Clipboard. While the
+/// Bluetooth, Hotspot, Find Phone, Send Files, Phone Screen, Earbuds, Share Clipboard. While the
 /// phone is not connected its modes are unknown, so the tiles show names only and cannot be clicked
 /// — except Share Clipboard and Earbuds, settings this Mac keeps, which work then as they do in
 /// Settings.
@@ -306,6 +306,7 @@ private struct PhoneControlTiles: View {
         let all: [PhoneControlTile?] = [
             deviceStatus.doNotDisturbTile,
             deviceStatus.ringerTile,
+            deviceStatus.bluetoothTile,
             hotspot.tile,
             deviceStatus.findPhoneTile,
             files.canSend ? PhoneControlTile(.sendFiles, String(localized: "Send Files"), symbol: "arrow.up.doc") : nil,
@@ -327,6 +328,7 @@ private struct PhoneControlTiles: View {
         switch kind {
         case .doNotDisturb: deviceStatus.toggleDoNotDisturb()
         case .ringer: deviceStatus.cycleRingerMode()
+        case .bluetooth: deviceStatus.toggleBluetooth()
         case .findPhone: deviceStatus.findPhone()
         case .hotspot: hotspot.toggle()
         case .sendFiles: navigator.showSendFiles()

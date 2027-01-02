@@ -5,7 +5,7 @@ import PhoneLinkEngine
 /// the state stays readable at a glance ("Ringer" / "Vibrate").
 public struct PhoneControlTile: Equatable, Identifiable, Sendable {
     public enum Kind: Sendable {
-        case doNotDisturb, ringer, findPhone, hotspot, sendFiles, phoneScreen, camera, earbuds, clipboard
+        case doNotDisturb, ringer, bluetooth, findPhone, hotspot, sendFiles, phoneScreen, camera, earbuds, clipboard
     }
 
     public let id: Kind
@@ -114,6 +114,39 @@ extension DeviceStatusModel {
             return pending(.silent)
         case .turningOn:
             return pending(.sound)
+        }
+    }
+
+    /// The phone Bluetooth tile; `nil` until a phone status snapshot exists.
+    public var bluetoothTile: PhoneControlTile? {
+        guard let status else { return nil }
+        let title = String(localized: "Bluetooth")
+        guard status.live else {
+            return PhoneControlTile(.bluetooth, title, symbol: "antenna.radiowaves.left.and.right", isEnabled: false)
+        }
+        switch status.bluetooth {
+        case .on:
+            return PhoneControlTile(
+                .bluetooth,
+                title,
+                state: String(localized: "On", comment: "Control state"),
+                symbol: "antenna.radiowaves.left.and.right",
+                isOn: true
+            )
+        case .off:
+            return PhoneControlTile(
+                .bluetooth,
+                title,
+                state: String(localized: "Off", comment: "Control state"),
+                symbol: "antenna.radiowaves.left.and.right.slash"
+            )
+        case .unknown:
+            return PhoneControlTile(
+                .bluetooth,
+                title,
+                symbol: "antenna.radiowaves.left.and.right",
+                isEnabled: false
+            )
         }
     }
 

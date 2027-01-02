@@ -408,6 +408,30 @@ import PhoneLinkEngine
         #expect(model.status == nil)
         #expect(!model.phoneDndSnapshot.isActive)
     }
+
+    @Test func bluetoothTileReflectsLiveStateAndToggles() {
+        start(makeStatus(bluetooth: .on))
+        #expect(model.bluetoothTile?.isOn == true)
+        #expect(model.bluetoothTile?.isEnabled == true)
+        model.toggleBluetooth()
+        #expect(api.bluetoothCommands == [false])
+
+        start(makeStatus(bluetooth: .off))
+        #expect(model.bluetoothTile?.isOn == false)
+        #expect(model.bluetoothTile?.isEnabled == true)
+        model.toggleBluetooth()
+        #expect(api.bluetoothCommands == [false, true])
+
+        start(makeStatus(bluetooth: .unknown))
+        #expect(model.bluetoothTile?.isEnabled == false)
+        model.toggleBluetooth()
+        #expect(api.bluetoothCommands == [false, true])
+
+        start(makeStatus(live: false, bluetooth: .on))
+        #expect(model.bluetoothTile?.isEnabled == false)
+        model.toggleBluetooth()
+        #expect(api.bluetoothCommands == [false, true])
+    }
 }
 
 // MARK: - Fixtures
@@ -487,6 +511,7 @@ private final class DeviceStatusApiFake: DeviceStatusApiProtocol, @unchecked Sen
         var stop: Result<StatusControlOutcome, FeatureApiError> = .success(.sent)
         var rings = 0
         var stops = 0
+        var bluetoothCommands: [Bool] = []
         var acceptError: FeatureApiError?
         var accepted: [StatusPrompt] = []
     }
@@ -512,6 +537,15 @@ private final class DeviceStatusApiFake: DeviceStatusApiProtocol, @unchecked Sen
 
     func cycleRingerMode() throws -> StatusControlOutcome {
         try lock.withLock { store.cycle }.get()
+    }
+
+    var bluetoothCommands: [Bool] {
+        lock.withLock { store.bluetoothCommands }
+    }
+
+    func setBluetooth(on: Bool) throws -> StatusControlOutcome {
+        lock.withLock { store.bluetoothCommands.append(on) }
+        return .sent
     }
 
     var rings: Int {

@@ -687,3 +687,19 @@ async fn android15_dnd_off_is_refused_at_install() {
         r.as_ref().err()
     );
 }
+
+#[tokio::test(start_paused = true)]
+async fn set_bluetooth_sends_12_for_on_and_0_for_off() {
+    let f = ready(1, 2).await;
+    f.h.messenger.answer_all(result_response(0));
+
+    f.h.sessions.set_connected(false);
+    assert_eq!(f.ds.set_bluetooth(&phone(), true), ControlOutcome::NotAvailable);
+    assert!(commands(&f).is_empty());
+
+    f.h.sessions.set_connected(true);
+    assert_eq!(f.ds.set_bluetooth(&phone(), true), ControlOutcome::Sent { command_type: 1, value: 12 });
+    assert_eq!(f.ds.set_bluetooth(&phone(), false), ControlOutcome::Sent { command_type: 1, value: 0 });
+    settle().await;
+    assert_eq!(commands(&f), vec![(1, 12), (1, 0)]);
+}

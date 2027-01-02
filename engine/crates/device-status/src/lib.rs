@@ -379,6 +379,26 @@ impl DeviceStatus {
         self.inner.cycle_ringer_mode(phone)
     }
 
+    /// Sends `command::BLUETOOTH` (`1`) with `12` for on and `0` for off while `phone` is selected
+    /// and connected.
+    pub fn set_bluetooth(&self, phone: &DcgClient, on: bool) -> ControlOutcome {
+        if self.inner.selected_record(phone).is_none() || !self.inner.env.sessions.is_connected(phone) {
+            return ControlOutcome::NotAvailable;
+        }
+        let (value, what) = if on {
+            (phone_link::bluetooth_value::ON, "bluetooth on command")
+        } else {
+            (phone_link::bluetooth_value::OFF, "bluetooth off command")
+        };
+        phone_link::spawn_request(
+            &self.inner.runtime,
+            self.inner.env.app.clone(),
+            phone_link::command_request(command::BLUETOOTH, value, "ToggleBluetoothIndicator"),
+            what,
+        );
+        ControlOutcome::Sent { command_type: command::BLUETOOTH, value }
+    }
+
     /// The user accepts `prompt`. A DND teaching tip acts on the tip that applies now: the permission
     /// request, or command `9`.
     pub fn accept_prompt(&self, phone: &DcgClient, prompt: Prompt) {

@@ -126,6 +126,13 @@ public final class DeviceStatusModel {
         activate(String(localized: "Couldn't Change the Ringer"), "ringer mode not changed") { try $0.cycleRingerMode() }
     }
 
+    /// Toggles the phone's Bluetooth radio (`12` for on, `0` for off).
+    public func toggleBluetooth() {
+        guard let status, status.live, status.bluetooth != .unknown else { return }
+        let targetOn = status.bluetooth != .on
+        activate(String(localized: "Couldn't Change the Setting"), "bluetooth not toggled") { try $0.setBluetooth(on: targetOn) }
+    }
+
     /// Rings the phone; the menu counts the seconds down while it rings.
     public func ringPhone() {
         activate(String(localized: "Couldn't Ring Your Phone"), "phone not rung") { try $0.ringMyPhone() }
