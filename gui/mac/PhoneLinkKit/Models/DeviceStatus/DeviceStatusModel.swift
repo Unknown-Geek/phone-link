@@ -182,6 +182,18 @@ public final class DeviceStatusModel {
         activate(String(localized: "Couldn't Change the Setting"), "bluetooth not toggled") { try $0.setBluetooth(on: targetOn) }
     }
 
+    /// Explicitly sets the phone's Bluetooth radio (`12` for on, `0` for off).
+    /// Returns `true` when the command was handed to the engine.
+    @discardableResult
+    public func setBluetooth(on: Bool) -> Bool {
+        guard let status, status.live, status.bluetooth != .unknown else { return false }
+        if !on {
+            userSuppressedAutoBluetooth = true
+        }
+        activate(String(localized: "Couldn't Change the Setting"), "bluetooth not toggled") { try $0.setBluetooth(on: on) }
+        return true
+    }
+
     /// Rings the phone; the menu counts the seconds down while it rings.
     public func ringPhone() {
         activate(String(localized: "Couldn't Ring Your Phone"), "phone not rung") { try $0.ringMyPhone() }

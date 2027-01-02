@@ -55,6 +55,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var observers: [(NotificationCenter, NSObjectProtocol)] = []
     private var lastWifiSsid: String?
     private var networkReconnectTask: Task<Void, Never>?
+    private var pendingHotspotBluetoothOff = false
     private var lastDockBadgeLabel: String?
     /// Quitting was answered `terminateLater`; the reply is sent once.
     private var terminationRequested = false
@@ -211,6 +212,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         callControl.canMessage = { [weak self] in self?.messages.isGated == false }
         hotspot.present = { [weak self] outcome in self?.showHotspotOutcome(outcome) }
         hotspot.onNetworkTransition = { [weak self] in self?.scheduleNetworkReconnect() }
+        hotspot.preparePhoneBluetooth = { [weak self] in
+            guard let self else { return false }
+            return await self.enablePhoneBluetoothForHotspot()
+        }
+        hotspot.releasePhoneBluetooth = { [weak self] joined in
+            guard let self else { return }
+            if joined {
+                self.pendingHotspotBluetoothOff = true
+            } else {
+                self.deviceStatus.setBluetooth(on: false)
+            }
+        }
         lastWifiSsid = edges.hotspotWifi.currentSsid()
         edges.hotspotWifi.onNetworkChanged = { [weak self] in
             guard let self else { return }
@@ -305,11 +318,50 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 guard let self, self.controller.phase == .running else { return }
                 if self.edges.reachability.isInternetAvailable() {
                     self.controller.systemEvent(.didWake)
+                    await self.finishHotspotBluetoothOffIfNeeded()
                     return
                 }
                 try? await Task.sleep(for: .seconds(1))
                 guard !Task.isCancelled else { return }
             }
+        }
+    }
+
+    /// Temporarily turns phone Bluetooth on for instant hotspot when it is currently off.
+    private func enablePhoneBluetoothForHotspot() async -> Bool {
+        guard let status = deviceStatus.status, status.live, status.bluetooth == .off else {
+            return false
+        }
+        guard deviceStatus.setBluetooth(on: true) else { return false }
+        for _ in 0..<40 {
+            try? await Task.sleep(for: .milliseconds(200))
+            if deviceStatus.status?.bluetooth == .on {
+                // Let Android register the RFCOMM side channel before opening it.
+                try? await Task.sleep(for: .seconds(1))
+                return true
+            }
+            if deviceStatus.status?.live != true {
+                break
+            }
+        }
+        return true
+    }
+
+    private func finishHotspotBluetoothOffIfNeeded() async {
+        guard pendingHotspotBluetoothOff else { return }
+        // Wait for the post-wake session to reconnect so the command does not hit the stale socket.
+        try? await Task.sleep(for: .seconds(2))
+        guard !Task.isCancelled, pendingHotspotBluetoothOff else { return }
+        for _ in 0..<15 {
+            guard !Task.isCancelled, pendingHotspotBluetoothOff else { return }
+            if let status = deviceStatus.status, status.live {
+                pendingHotspotBluetoothOff = false
+                if status.bluetooth == .on {
+                    deviceStatus.setBluetooth(on: false)
+                }
+                return
+            }
+            try? await Task.sleep(for: .seconds(1))
         }
     }
 

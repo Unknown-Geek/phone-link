@@ -71,15 +71,76 @@ struct HotspotModelTests {
         #expect(outcome.manualJoin?.ssid == "Galaxy")
         #expect(outcome.manualJoin?.passphrase == "12345678")
     }
+
+    @Test func onDemandBluetoothTurnsOnBeforeConnectAndReleasesAfterSuccess() async {
+        let api = FakeHotspotApi(HotspotPhoneState(supported: true, busy: false, joined: false))
+        let model = HotspotModel(api: api, hub: EngineEventHub())
+        var events: [String] = []
+        model.preparePhoneBluetooth = {
+            events.append("bt-on")
+            return true
+        }
+        model.releasePhoneBluetooth = { joined in
+            events.append("bt-off:\(joined)")
+        }
+        model.onNetworkTransition = {
+            events.append("transition")
+        }
+
+        model.reload()
+        model.connect()
+        await waitUntil { model.working == nil }
+
+        #expect(api.calls.withLock { $0 } == ["connect"])
+        #expect(events == ["bt-on", "bt-off:true", "transition"])
+    }
+
+    @Test func onDemandBluetoothReleasesImmediatelyWhenConnectFails() async {
+        let api = FakeHotspotApi(HotspotPhoneState(supported: true, busy: false, joined: false), connectError: HotspotError.NoAnswer)
+        let model = HotspotModel(api: api, hub: EngineEventHub())
+        var events: [String] = []
+        model.preparePhoneBluetooth = {
+            events.append("bt-on")
+            return true
+        }
+        model.releasePhoneBluetooth = { joined in
+            events.append("bt-off:\(joined)")
+        }
+        model.onNetworkTransition = {
+            events.append("transition")
+        }
+
+        model.reload()
+        model.connect()
+        await waitUntil { model.working == nil }
+
+        #expect(events == ["bt-on", "bt-off:false"])
+    }
+
+    @Test func alreadyOnBluetoothIsNotReleasedAfterConnect() async {
+        let api = FakeHotspotApi(HotspotPhoneState(supported: true, busy: false, joined: false))
+        let model = HotspotModel(api: api, hub: EngineEventHub())
+        var released = false
+        model.preparePhoneBluetooth = { false }
+        model.releasePhoneBluetooth = { _ in released = true }
+
+        model.reload()
+        model.connect()
+        await waitUntil { model.working == nil }
+
+        #expect(!released)
+    }
 }
 
 /// A hotspot API whose connect joins and whose disconnect leaves.
 private final class FakeHotspotApi: HotspotApiProtocol, @unchecked Sendable {
     let state: OSAllocatedUnfairLock<HotspotPhoneState>
     let calls = OSAllocatedUnfairLock(initialState: [String]())
+    let connectError: (any Error)?
 
-    init(_ state: HotspotPhoneState) {
+    init(_ state: HotspotPhoneState, connectError: (any Error)? = nil) {
         self.state = OSAllocatedUnfairLock(initialState: state)
+        self.connectError = connectError
     }
 
     func phoneState() throws -> HotspotPhoneState? {
@@ -88,6 +149,7 @@ private final class FakeHotspotApi: HotspotApiProtocol, @unchecked Sendable {
 
     func connect() async throws -> String {
         calls.withLock { $0.append("connect") }
+        if let connectError { throw connectError }
         state.withLock { $0.joined = true }
         return "Galaxy"
     }

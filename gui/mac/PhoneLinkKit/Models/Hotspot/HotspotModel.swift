@@ -63,6 +63,12 @@ public final class HotspotModel {
     /// Called after joining or leaving the phone's hotspot succeeds so the app can reset stale
     /// connections on the new network right away.
     @ObservationIgnored public var onNetworkTransition: (() -> Void)?
+    /// Called before connecting to the hotspot. Returns `true` when this hook turned phone Bluetooth
+    /// on so `releasePhoneBluetooth` can turn it back off when the attempt finishes.
+    @ObservationIgnored public var preparePhoneBluetooth: (() async -> Bool)?
+    /// Called when a connect attempt that turned phone Bluetooth on finishes; `joined` is `true`
+    /// when the Mac switched onto the hotspot Wi-Fi (so turning it off should wait for reconnect).
+    @ObservationIgnored public var releasePhoneBluetooth: ((_ joined: Bool) -> Void)?
 
     private let api: any HotspotApiProtocol
     @ObservationIgnored private var suspended = false
@@ -100,9 +106,37 @@ public final class HotspotModel {
     }
 
     public func connect() {
-        run(.connecting) { [api] in
-            _ = try await api.connect()
-            return nil
+        guard working == nil, !suspended else { return }
+        working = .connecting
+
+        Task { [weak self] in
+            guard let self else { return }
+            let turnedBluetoothOn = await self.preparePhoneBluetooth?() ?? false
+            if self.suspended {
+                if turnedBluetoothOn { self.releasePhoneBluetooth?(false) }
+                self.working = nil
+                return
+            }
+
+            let outcome: Outcome?
+            let succeeded: Bool
+            do {
+                _ = try await self.api.connect()
+                outcome = nil
+                succeeded = true
+            } catch {
+                Self.log.error("hotspot not connected: \(error: error)")
+                outcome = Self.outcome(for: error)
+                succeeded = false
+            }
+
+            if turnedBluetoothOn {
+                self.releasePhoneBluetooth?(succeeded)
+            }
+            self.working = nil
+            self.reload()
+            if succeeded { self.onNetworkTransition?() }
+            if let outcome { self.present?(outcome) }
         }
     }
 
