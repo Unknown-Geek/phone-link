@@ -108,9 +108,6 @@ To sign with your own team, set it in `gui/mac/Signing.local.xcconfig` as
 [`gui/mac/Signing.xcconfig`](gui/mac/Signing.xcconfig) describes. Without a team the app is signed ad-hoc, and
 macOS asks for keychain access again after every build.
 
-The camera requires a paid Apple Developer account and a provisioning profile with the System
-Extension capability. Everything else works without it.
-
 Builds for other Macs need a team with Developer ID certificates: `just distribute` signs one, and
 `just distribute-notarized` also notarizes it.
 

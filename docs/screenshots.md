@@ -36,10 +36,6 @@
 
 ![Phone Apps](images/phone-app.png)
 
-## Phone as camera
-
-![Phone as Camera](images/camera.png)
-
 ## Settings
 
 ![Settings: General](images/settings-general.png)
@@ -53,8 +49,6 @@
 ![Settings: Photos](images/settings-photos.png)
 
 ![Settings: Files](images/settings-files.png)
-
-![Settings: Camera](images/settings-camera.png)
 
 ![Settings: Phone Screen](images/settings-mirroring.png)
 
