@@ -48,6 +48,8 @@ struct HotspotModelTests {
     @Test func togglingOffTheHotspotConnects() async {
         let api = FakeHotspotApi(HotspotPhoneState(supported: true, busy: false, joined: false))
         let model = HotspotModel(api: api, hub: EngineEventHub())
+        var transitions = 0
+        model.onNetworkTransition = { transitions += 1 }
         model.reload()
         model.toggle()
         #expect(model.item == .working(.connecting))
@@ -55,6 +57,13 @@ struct HotspotModelTests {
         await waitUntil { model.working == nil }
         #expect(api.calls.withLock { $0 } == ["connect"])
         #expect(model.item == .connected)
+        #expect(transitions == 1)
+
+        model.toggle()
+        await waitUntil { model.working == nil }
+        #expect(api.calls.withLock { $0 } == ["connect", "disconnect"])
+        #expect(model.item == .connect)
+        #expect(transitions == 2)
     }
 
     @Test func aJoinThatDidNotFinishOffersTheNetwork() {

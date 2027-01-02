@@ -53,6 +53,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var shareXPC: PhoneShareXPC?
     private var mirrorWindows: MirrorWindows?
     private var observers: [(NotificationCenter, NSObjectProtocol)] = []
+    private var lastWifiSsid: String?
+    private var networkReconnectTask: Task<Void, Never>?
     /// Quitting was answered `terminateLater`; the reply is sent once.
     private var terminationRequested = false
     private var terminationReplied = false
@@ -207,7 +209,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         callControl.presentCallWindow = { [weak self] shown in self?.showCallWindow(shown) }
         callControl.canMessage = { [weak self] in self?.messages.isGated == false }
         hotspot.present = { [weak self] outcome in self?.showHotspotOutcome(outcome) }
-        edges.hotspotWifi.onNetworkChanged = { [weak self] in self?.hotspot.reload() }
+        hotspot.onNetworkTransition = { [weak self] in self?.scheduleNetworkReconnect() }
+        lastWifiSsid = edges.hotspotWifi.currentSsid()
+        edges.hotspotWifi.onNetworkChanged = { [weak self] in
+            guard let self else { return }
+            self.hotspot.reload()
+            let ssid = self.edges.hotspotWifi.currentSsid()
+            if let previous = self.lastWifiSsid, let ssid, ssid != previous {
+                self.scheduleNetworkReconnect()
+            }
+            if let ssid {
+                self.lastWifiSsid = ssid
+            }
+        }
 
         navigator.presentWindow = { [weak self] in self?.showMainWindow() }
         navigator.presentSignIn = { [weak self] in self?.showSignInWindow() }
@@ -281,6 +295,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// An instant hotspot result, in a non-modal floating notice; one that carries the network
     /// offers to copy its password. Avoids `NSAlert.runModal()`, which deadlocks Quit and Bluetooth
     /// `DispatchQueue.main` calls while open.
+    private func scheduleNetworkReconnect() {
+        networkReconnectTask?.cancel()
+        networkReconnectTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(2))
+            guard !Task.isCancelled else { return }
+            for _ in 0..<15 {
+                guard let self, self.controller.phase == .running else { return }
+                if self.edges.reachability.isInternetAvailable() {
+                    self.controller.systemEvent(.didWake)
+                    return
+                }
+                try? await Task.sleep(for: .seconds(1))
+                guard !Task.isCancelled else { return }
+            }
+        }
+    }
+
     private func showHotspotOutcome(_ outcome: HotspotModel.Outcome) {
         let secondary: (String, () -> Void)? = outcome.manualJoin.map { join in
             (String(localized: "Copy Password"), {

@@ -60,6 +60,9 @@ public final class HotspotModel {
     public private(set) var working: Work?
     /// Called with every finished action that needs the user's attention.
     @ObservationIgnored public var present: ((Outcome) -> Void)?
+    /// Called after joining or leaving the phone's hotspot succeeds so the app can reset stale
+    /// connections on the new network right away.
+    @ObservationIgnored public var onNetworkTransition: (() -> Void)?
 
     private let api: any HotspotApiProtocol
     @ObservationIgnored private var suspended = false
@@ -121,16 +124,20 @@ public final class HotspotModel {
 
         Task { [weak self] in
             let outcome: Outcome?
+            let succeeded: Bool
             do {
                 outcome = try await action()
+                succeeded = outcome == nil
             } catch {
                 Self.log.error("hotspot \(work == .connecting ? "not connected" : "not disconnected", privacy: .public): \(error: error)")
                 outcome = Self.outcome(for: error)
+                succeeded = false
             }
 
             guard let self else { return }
             self.working = nil
             self.reload()
+            if succeeded { self.onNetworkTransition?() }
             if let outcome { self.present?(outcome) }
         }
     }
