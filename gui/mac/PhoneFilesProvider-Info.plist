@@ -4,6 +4,14 @@
 <dict>
 	<key>PhoneLinkBundleID</key>
 	<string>$(PHONELINK_BUNDLE_ID)</string>
+	<key>CFBundleIcons</key>
+	<dict>
+		<key>CFBundlePrimaryIcon</key>
+		<dict>
+			<key>CFBundleSymbolName</key>
+			<string>PhoneLinkSidebar</string>
+		</dict>
+	</dict>
 	<key>NSExtension</key>
 	<dict>
 		<key>NSExtensionFileProviderDocumentGroup</key>
