@@ -440,7 +440,13 @@ import PhoneLinkEngine
     }
 
     @Test func autoEnablesBluetoothOncePerConnection() {
+        // Off by default: does nothing when unset.
         start(makeStatus(live: true, bluetooth: .off))
+        #expect(api.bluetoothCommands.isEmpty)
+
+        // Enabling the optional preference triggers ON once.
+        defaults.set(true, forKey: PreferenceKeys.autoEnablePhoneBluetooth)
+        model.enableBluetoothIfNeeded(explicit: true)
         #expect(api.bluetoothCommands == [true])
 
         // Still off while connected: do not fight the user.
@@ -448,30 +454,27 @@ import PhoneLinkEngine
         hub.post(.deviceStatus(change: .changed))
         #expect(api.bluetoothCommands == [true])
 
-        // Disconnect and reconnect with Bluetooth off: triggers once again.
-        api.update { $0.status = .success(makeStatus(live: false, bluetooth: .off)) }
-        hub.post(.deviceStatus(change: .changed))
-        api.update { $0.status = .success(makeStatus(live: true, bluetooth: .off)) }
-        hub.post(.deviceStatus(change: .changed))
-        #expect(api.bluetoothCommands == [true, true])
-
-        // Disabled preference skips auto-enable.
-        defaults.set(false, forKey: PreferenceKeys.autoEnablePhoneBluetooth)
-        api.update { $0.status = .success(makeStatus(live: false, bluetooth: .off)) }
-        hub.post(.deviceStatus(change: .changed))
-        api.update { $0.status = .success(makeStatus(live: true, bluetooth: .off)) }
-        hub.post(.deviceStatus(change: .changed))
-        #expect(api.bluetoothCommands == [true, true])
-
-        // Connecting while already on marks the session so turning it off manually isn't reverted.
-        defaults.set(true, forKey: PreferenceKeys.autoEnablePhoneBluetooth)
-        api.update { $0.status = .success(makeStatus(live: false, bluetooth: .on)) }
-        hub.post(.deviceStatus(change: .changed))
+        // Phone reports ON, then user turns it OFF on the phone: stays suppressed even across reconnects.
         api.update { $0.status = .success(makeStatus(live: true, bluetooth: .on)) }
         hub.post(.deviceStatus(change: .changed))
         api.update { $0.status = .success(makeStatus(live: true, bluetooth: .off)) }
         hub.post(.deviceStatus(change: .changed))
-        #expect(api.bluetoothCommands == [true, true])
+        api.update { $0.status = .success(makeStatus(live: false, bluetooth: .off)) }
+        hub.post(.deviceStatus(change: .changed))
+        api.update { $0.status = .success(makeStatus(live: true, bluetooth: .off)) }
+        hub.post(.deviceStatus(change: .changed))
+        #expect(api.bluetoothCommands == [true])
+
+        // Turning it back ON clears suppression; turning it OFF from the tile suppresses again.
+        api.update { $0.status = .success(makeStatus(live: true, bluetooth: .on)) }
+        hub.post(.deviceStatus(change: .changed))
+        model.toggleBluetooth()
+        #expect(api.bluetoothCommands == [true, false])
+        api.update { $0.status = .success(makeStatus(live: false, bluetooth: .off)) }
+        hub.post(.deviceStatus(change: .changed))
+        api.update { $0.status = .success(makeStatus(live: true, bluetooth: .off)) }
+        hub.post(.deviceStatus(change: .changed))
+        #expect(api.bluetoothCommands == [true, false])
     }
 }
 

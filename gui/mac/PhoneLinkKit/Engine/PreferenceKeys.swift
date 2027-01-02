@@ -37,6 +37,6 @@ public enum PreferenceKeys {
     public static let autoCopyVerificationCodes = "autoCopyVerificationCodes"
     /// Skips Microsoft STUN/TURN servers so Nano uses direct LAN and Tailscale paths only (default off).
     public static let nanoDirectOnly = "nanoDirectOnly"
-    /// Whether Phone Link turns on the phone's Bluetooth once per connection when it is off (default on).
+    /// Whether Phone Link turns on the phone's Bluetooth once per connection when it is off (default off).
     public static let autoEnablePhoneBluetooth = "autoEnablePhoneBluetooth"
 }

@@ -25,6 +25,9 @@ public final class DeviceStatusModel {
     @ObservationIgnored private(set) var presentation: Task<Void, Never>?
     /// Ensures auto-enabling runs at most once per connection session so manual off isn't reverted.
     @ObservationIgnored private var autoEnabledBluetoothForSession = false
+    /// Stays set across transient disconnects once the user turns Bluetooth off manually or on the phone.
+    @ObservationIgnored private var userSuppressedAutoBluetooth = false
+    @ObservationIgnored private var lastObservedBluetooth: RadioStatus = .unknown
 
     private let api: any DeviceStatusApiProtocol
     private let defaults: UserDefaults
@@ -97,22 +100,36 @@ public final class DeviceStatusModel {
             dndActive = false
         }
         phoneDndSnapshot.update(dndActive)
+        if let status, status.live {
+            if lastObservedBluetooth == .on && status.bluetooth == .off {
+                userSuppressedAutoBluetooth = true
+            } else if lastObservedBluetooth == .off && status.bluetooth == .on {
+                userSuppressedAutoBluetooth = false
+            }
+            if status.bluetooth != .unknown {
+                lastObservedBluetooth = status.bluetooth
+            }
+        }
         enableBluetoothIfNeeded()
     }
 
-    /// Sends Bluetooth ON once per connection session when the preference is enabled and the phone
-    /// reports Bluetooth off.
-    public func enableBluetoothIfNeeded() {
+    /// Sends Bluetooth ON once per connection session when the optional preference is enabled, the
+    /// phone reports Bluetooth off, and the user has not turned Bluetooth off manually or on the phone.
+    public func enableBluetoothIfNeeded(explicit: Bool = false) {
+        if explicit {
+            userSuppressedAutoBluetooth = false
+            autoEnabledBluetoothForSession = false
+        }
         guard let status, status.live else {
             autoEnabledBluetoothForSession = false
             return
         }
-        guard defaults.object(forKey: PreferenceKeys.autoEnablePhoneBluetooth) as? Bool ?? true else { return }
-        guard !autoEnabledBluetoothForSession else { return }
+        guard defaults.bool(forKey: PreferenceKeys.autoEnablePhoneBluetooth) else { return }
+        guard !autoEnabledBluetoothForSession, !userSuppressedAutoBluetooth else { return }
         switch status.bluetooth {
         case .off:
             autoEnabledBluetoothForSession = true
-            toggleBluetooth()
+            activate(String(localized: "Couldn't Change the Setting"), "bluetooth not toggled") { try $0.setBluetooth(on: true) }
         case .on:
             autoEnabledBluetoothForSession = true
         case .unknown:
@@ -136,6 +153,8 @@ public final class DeviceStatusModel {
             }
         case .phoneChanged, .phoneUnlinked, .accountRemoved:
             autoEnabledBluetoothForSession = false
+            userSuppressedAutoBluetooth = false
+            lastObservedBluetooth = .unknown
             reload()
         case .resync(feature: .deviceStatus), .phoneSession, .allFeaturesDisabled:
             reload()
@@ -159,6 +178,7 @@ public final class DeviceStatusModel {
     public func toggleBluetooth() {
         guard let status, status.live, status.bluetooth != .unknown else { return }
         let targetOn = status.bluetooth != .on
+        userSuppressedAutoBluetooth = !targetOn
         activate(String(localized: "Couldn't Change the Setting"), "bluetooth not toggled") { try $0.setBluetooth(on: targetOn) }
     }
 

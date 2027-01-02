@@ -14,7 +14,7 @@ struct SettingsGeneralPane: View {
     @Environment(EarbudSwitcherModel.self) private var earbuds
     @AppStorage(PreferenceKeys.showMenuBarExtra) private var showMenuBarExtra = true
     @AppStorage(PreferenceKeys.showWindowAtLaunch) private var showWindowAtLaunch = true
-    @AppStorage(PreferenceKeys.autoEnablePhoneBluetooth) private var autoEnablePhoneBluetooth = true
+    @AppStorage(PreferenceKeys.autoEnablePhoneBluetooth) private var autoEnablePhoneBluetooth = false
     /// The login item's state as macOS reports it; read when the pane appears and when the app becomes
     /// active (the user changes it in System Settings).
     @State private var loginItem: SMAppService.Status?
@@ -62,7 +62,7 @@ struct SettingsGeneralPane: View {
                     Text("Automatically turns on your phone's Bluetooth each time it connects so Hotspot and Calls are ready.")
                 }
                 .onChange(of: autoEnablePhoneBluetooth) { _, enabled in
-                    if enabled { deviceStatus.enableBluetoothIfNeeded() }
+                    if enabled { deviceStatus.enableBluetoothIfNeeded(explicit: true) }
                 }
             } header: {
                 Text(controller.phone?.name ?? String(localized: "Phone"))
