@@ -127,7 +127,7 @@ If you find this fork useful, you can support its development. Sponsorships are 
 stays free and open source under the MIT License, and no features are gated behind payment.
 
 <p>
-  <a href="https://github.com/sponsors/Unknown-Geek"><img src="https://img.shields.io/badge/GitHub%20Sponsors-Sponsor-EA4AAA?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="GitHub Sponsors" height="41"></a>
+  <a href="https://github.com/sponsors/Unknown-Geek"><img src="docs/images/sponsor-button.svg" alt="Sponsor on GitHub" height="41"></a>
   <a href="https://buymeacoffee.com/shravanpandala"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me A Coffee" height="41"></a>
 </p>
 
