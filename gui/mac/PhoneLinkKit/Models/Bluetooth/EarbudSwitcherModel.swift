@@ -55,7 +55,8 @@ public final class EarbudSwitcherModel {
     /// The Earbuds tile; `nil` until the user chooses earbuds in Settings.
     public var tile: PhoneControlTile? {
         guard primaryAddress != nil else { return nil }
-        let title = String(localized: "Earbuds")
+        let trimmed = primaryDevice?.name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let title = (trimmed?.isEmpty == false ? trimmed : nil) ?? String(localized: "Earbuds")
         let symbol = "headphones"
         guard bluetoothOn else {
             return PhoneControlTile(.earbuds, title, state: String(localized: "Bluetooth Off"), symbol: symbol, isEnabled: false)

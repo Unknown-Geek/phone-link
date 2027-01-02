@@ -55,29 +55,29 @@ struct EarbudSwitcherModelTests {
         #expect(model.tile == nil)
 
         model.setPrimary(airpods.address)
-        #expect(model.tile == PhoneControlTile(.earbuds, "Earbuds", state: "Connected", symbol: "headphones", isOn: true))
+        #expect(model.tile == PhoneControlTile(.earbuds, "AirPods", state: "Connected", symbol: "headphones", isOn: true))
     }
 
     @Test func tileReflectsConnectionBluetoothAndBusyStates() {
         switcher.devices = [airpods, sony]
         defaults.set(sony.address, forKey: PreferenceKeys.primaryEarbudAddress)
         let model = makeModel()
-        #expect(model.tile == PhoneControlTile(.earbuds, "Earbuds", state: "Off", symbol: "headphones"))
+        #expect(model.tile == PhoneControlTile(.earbuds, "Sony WH-1000XM5", state: "Off", symbol: "headphones"))
 
         switcher.bluetoothOn = false
         model.refresh()
-        #expect(model.tile == PhoneControlTile(.earbuds, "Earbuds", state: "Bluetooth Off", symbol: "headphones", isEnabled: false))
+        #expect(model.tile == PhoneControlTile(.earbuds, "Sony WH-1000XM5", state: "Bluetooth Off", symbol: "headphones", isEnabled: false))
 
         switcher.bluetoothOn = true
         model.refresh()
         switcher.holdsConnect = true
         model.toggle()
         #expect(model.isBusy)
-        #expect(model.tile == PhoneControlTile(.earbuds, "Earbuds", state: "Switching…", symbol: "headphones", isBusy: true, isEnabled: false))
+        #expect(model.tile == PhoneControlTile(.earbuds, "Sony WH-1000XM5", state: "Switching…", symbol: "headphones", isBusy: true, isEnabled: false))
 
         switcher.finishConnect(.success(()))
         #expect(!model.isBusy)
-        #expect(model.tile == PhoneControlTile(.earbuds, "Earbuds", state: "Connected", symbol: "headphones", isOn: true))
+        #expect(model.tile == PhoneControlTile(.earbuds, "Sony WH-1000XM5", state: "Connected", symbol: "headphones", isOn: true))
     }
 
     @Test func tileIsDisabledWhileTheChosenEarbudsAreNoLongerPaired() {
@@ -121,7 +121,7 @@ struct EarbudSwitcherModelTests {
         switcher.finishConnect(.success(()))
         #expect(!model.isBusy)
         #expect(model.primaryDevice?.isConnected == true)
-        #expect(model.tile == PhoneControlTile(.earbuds, "Earbuds", state: "Connected", symbol: "headphones", isOn: true))
+        #expect(model.tile == PhoneControlTile(.earbuds, "Sony WH-1000XM5", state: "Connected", symbol: "headphones", isOn: true))
     }
 
     @Test func releasingConnectedEarbudsDisconnectsAndMarksThemDisconnected() {
@@ -134,7 +134,7 @@ struct EarbudSwitcherModelTests {
         #expect(switcher.disconnectAddresses == [airpods.address])
         #expect(!model.isBusy)
         #expect(model.primaryDevice?.isConnected == false)
-        #expect(model.tile == PhoneControlTile(.earbuds, "Earbuds", state: "Off", symbol: "headphones"))
+        #expect(model.tile == PhoneControlTile(.earbuds, "AirPods", state: "Off", symbol: "headphones"))
     }
 
     @Test func failedConnectionClearsBusyAndKeepsEarbudsDisconnected() {
