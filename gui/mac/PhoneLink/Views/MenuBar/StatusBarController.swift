@@ -102,22 +102,6 @@ final class StatusBarController: NSObject {
         menu.addItem(actionItem(String(localized: "Open Phone Link")) { [weak app] in app?.navigator.showWindow() })
         menu.addItem(actionItem(String(localized: "Settings…"), keyEquivalent: ",") { [weak app] in app?.openSettings() })
 
-        let moreItem = NSMenuItem(title: String(localized: "More"), action: nil, keyEquivalent: "")
-        let moreMenu = NSMenu()
-        moreMenu.autoenablesItems = false
-        moreMenu.addItem(actionItem(String(localized: "Connection Health…")) { [weak app] in app?.navigator.showConnectionHealth() })
-        if app.updates.isEnabled {
-            if let release = app.updates.offered {
-                let title = String(localized: "Update to Phone Link \(release.version.description)…")
-                moreMenu.addItem(actionItem(title) { [weak app] in app?.updates.showWindow() })
-            } else {
-                moreMenu.addItem(actionItem(String(localized: "Check for Updates…")) { [weak app] in app?.updates.checkNow() })
-            }
-        }
-        moreMenu.addItem(actionItem(String(localized: "About Phone Link")) { AboutPanel.show() })
-        moreItem.submenu = moreMenu
-        menu.addItem(moreItem)
-
         menu.addItem(.separator())
         menu.addItem(actionItem(String(localized: "Quit Phone Link"), keyEquivalent: "q") { NSApp.terminate(nil) })
         return menu
@@ -128,7 +112,6 @@ final class StatusBarController: NSObject {
         let deviceStatus = app.deviceStatus
         let hotspot = app.hotspot
         let files = app.fileTransfer
-        let phoneFiles = app.phoneFiles
         let mirroring = app.mirroring
         let earbuds = app.earbuds
         let media = app.mediaControls
@@ -159,7 +142,6 @@ final class StatusBarController: NSObject {
             || hotspot.item != nil
             || deviceStatus.ringMyPhone != nil
             || files.canSend
-            || phoneFiles.canShowInFinder
             || mirroring.isOffered
             || earbuds.tile != nil
 
@@ -211,13 +193,6 @@ final class StatusBarController: NSObject {
                     // Run after NSMenu finishes dismissing so activation and front ordering aren't overridden.
                     DispatchQueue.main.async {
                         app?.navigator.showSendFiles()
-                    }
-                })
-            }
-            if phoneFiles.canShowInFinder {
-                menu.addItem(actionItem(String(localized: "Show in Finder"), symbol: "folder") {
-                    DispatchQueue.main.async {
-                        Task { await phoneFiles.showInFinder() }
                     }
                 })
             }
