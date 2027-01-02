@@ -299,7 +299,10 @@ private struct PhoneControlTiles: View {
                     PhoneControlTileView(tile: tile) { perform(tile.id) }
                 }
             }
-            .onAppear { earbuds.refresh() }
+            .onAppear {
+                earbuds.refresh()
+                phoneFiles.reload()
+            }
         }
     }
 
@@ -310,11 +313,13 @@ private struct PhoneControlTiles: View {
             deviceStatus.bluetoothTile,
             hotspot.tile,
             deviceStatus.findPhoneTile,
-            files.canSend ? PhoneControlTile(.sendFiles, String(localized: "Send Files"), symbol: "arrow.up.doc") : nil,
-            mirroring.isOffered ? PhoneControlTile(.phoneScreen, String(localized: "Phone Screen"), symbol: "apps.iphone") : nil,
-            phoneFiles.canShowInFinder ? PhoneControlTile(.phoneFiles, String(localized: "Phone Files"), symbol: "folder") : nil,
-            earbuds.tile,
             settings.clipboardTile,
+            mirroring.isOffered ? PhoneControlTile(.phoneScreen, String(localized: "Phone Screen"), symbol: "apps.iphone") : nil,
+            files.canSend ? PhoneControlTile(.sendFiles, String(localized: "Send Files"), symbol: "arrow.up.doc") : nil,
+            (phoneFiles.available && phoneFiles.enabled)
+                ? PhoneControlTile(.phoneFiles, String(localized: "Phone Files"), symbol: "folder", isEnabled: phoneFiles.canShowInFinder)
+                : nil,
+            earbuds.tile,
         ]
 
         return all.compactMap { tile in
