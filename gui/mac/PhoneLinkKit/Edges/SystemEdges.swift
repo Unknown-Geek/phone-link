@@ -8,6 +8,7 @@ public struct SystemEdges: Sendable {
     public let store: any SecureStore
     public let lock: any SessionLock
     public let host: any HostInfo
+    public let network: NetworkPathMonitor
     public let reachability: any Reachability
     public let notifier: UserNotifier
     public let pasteboard: any ClipboardPasteboard
@@ -32,6 +33,7 @@ public struct SystemEdges: Sendable {
             store: KeychainStore(service: keychainService),
             lock: SessionLockMonitor(),
             host: HostInfoAdapter(),
+            network: network,
             reachability: network,
             notifier: UserNotifier(),
             pasteboard: PasteboardAdapter(),

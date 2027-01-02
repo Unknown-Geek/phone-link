@@ -393,3 +393,29 @@ async fn repair_session_reconnects_a_dropped_session_without_deleting_credential
     assert!(eventually(Duration::from_secs(15), || engine.status().phone_connected).await);
     assert_eq!(engine.connection_health().relay_state, RelayConnectionState::Connected);
 }
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn network_changed_recycles_relay_and_reconnects_immediately() {
+    use phonelink_engine::api::engine::RelayConnectionState;
+
+    let w = World::new(None).await;
+    let engine = Engine::with_config(w.config(), w.h.edges(), World::feature_edges(), w.h.events.clone());
+
+    engine.start().await.expect("start");
+    w.connect_phone(|| engine.status().phone_connected).await;
+    assert!(eventually(Duration::from_secs(10), || engine.status().phone_connected).await);
+    assert_eq!(engine.connection_health().relay_state, RelayConnectionState::Connected);
+
+    let wakes_before = w.h.dcg.count("Wake");
+    engine.network_changed().await;
+
+    let session = w.hub.session(1).await;
+    session.send(crate::support::fake_hub::on_connected(Some("westus"), &[]));
+    assert!(
+        eventually(Duration::from_secs(20), || w.h.dcg.count("Wake") > wakes_before).await,
+        "the PC woke the phone on the new hub session"
+    );
+    session.send(crate::support::fake_hub::on_partner_connected(&w.phone_id, rmpv::Value::from("westus")));
+    assert!(eventually(Duration::from_secs(15), || engine.status().phone_connected).await);
+    assert_eq!(engine.connection_health().relay_state, RelayConnectionState::Connected);
+}

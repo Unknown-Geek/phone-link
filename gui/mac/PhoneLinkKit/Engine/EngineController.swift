@@ -275,6 +275,12 @@ public final class EngineController {
         engine.systemEvent(event: event)
     }
 
+    /// Recycles stale SignalR sockets immediately after a network path change and restarts
+    /// negotiation without forcing an auth token refresh.
+    public func networkChanged() async {
+        await engine.networkChanged()
+    }
+
     /// What the user did with a notification the engine posted: held until the phase is `.running`
     /// (after a start, a sign-in page or a phone choice), dropped once the account that posted it was
     /// removed or signed out. Each response goes to the phone its notification came from.

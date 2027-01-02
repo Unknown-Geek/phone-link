@@ -657,4 +657,23 @@ impl Engine {
         }
         Ok(self.status())
     }
+
+    /// Recycles stale `SignalR` sockets immediately after a network path change and restarts
+    /// negotiation without forcing an auth token refresh.
+    pub async fn network_changed(&self) {
+        let Ok(core) = self.core() else { return };
+        let env = core.phone().map(|p| p.env).unwrap_or(crate::types::Environment::Prod);
+        tracing::info!(env = %env, "network path changed; recycling relay socket");
+        crate::seams::HubControl::close(&*core.relay, env).await;
+        if let Some(cdeh) = &core.cdeh
+            && !Arc::ptr_eq(&cdeh.relay, &core.relay)
+        {
+            crate::seams::HubControl::close(&*cdeh.relay, env).await;
+        }
+        core.system_event(SystemEvent::DidWake);
+        {
+            let _runtime = core.enter_runtime();
+            core.app.trigger(ConnectTrigger::Refresh);
+        }
+    }
 }

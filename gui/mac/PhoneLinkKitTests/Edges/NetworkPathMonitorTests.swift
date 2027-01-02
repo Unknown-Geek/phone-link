@@ -26,4 +26,18 @@ struct NetworkPathMonitorTests {
         #expect(Self.kind(satisfied: false, [.wifi]) == .unavailable)
         #expect(Self.kind(satisfied: false, []) == .unavailable)
     }
+
+    @Test func reconnectsOnlyWhenASatisfiedPathChangesFromAPreviousOne() {
+        let wifi = NetworkPathSignature(satisfied: true, interfaces: ["en0"])
+        let offline = NetworkPathSignature(satisfied: false, interfaces: [])
+        let hotspot = NetworkPathSignature(satisfied: true, interfaces: ["en0"], isExpensive: true)
+        let ethernet = NetworkPathSignature(satisfied: true, interfaces: ["en5"])
+
+        #expect(!NetworkPathMonitor.shouldTriggerReconnect(previous: nil, current: wifi))
+        #expect(!NetworkPathMonitor.shouldTriggerReconnect(previous: wifi, current: wifi))
+        #expect(!NetworkPathMonitor.shouldTriggerReconnect(previous: wifi, current: offline))
+        #expect(NetworkPathMonitor.shouldTriggerReconnect(previous: offline, current: wifi))
+        #expect(NetworkPathMonitor.shouldTriggerReconnect(previous: wifi, current: hotspot))
+        #expect(NetworkPathMonitor.shouldTriggerReconnect(previous: wifi, current: ethernet))
+    }
 }

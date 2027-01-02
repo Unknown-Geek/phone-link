@@ -224,6 +224,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 self.deviceStatus.setBluetooth(on: false)
             }
         }
+        edges.network.onPathChanged = { [weak self] in
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated {
+                    self?.scheduleNetworkReconnect()
+                }
+            }
+        }
         lastWifiSsid = edges.hotspotWifi.currentSsid()
         edges.hotspotWifi.onNetworkChanged = { [weak self] in
             guard let self else { return }
@@ -312,16 +319,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func scheduleNetworkReconnect() {
         networkReconnectTask?.cancel()
         networkReconnectTask = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(2))
+            try? await Task.sleep(for: .milliseconds(400))
             guard !Task.isCancelled else { return }
-            for _ in 0..<15 {
+            for _ in 0..<60 {
                 guard let self, self.controller.phase == .running else { return }
                 if self.edges.reachability.isInternetAvailable() {
-                    self.controller.systemEvent(.didWake)
+                    await self.controller.networkChanged()
                     await self.finishHotspotBluetoothOffIfNeeded()
                     return
                 }
-                try? await Task.sleep(for: .seconds(1))
+                try? await Task.sleep(for: .milliseconds(250))
                 guard !Task.isCancelled else { return }
             }
         }

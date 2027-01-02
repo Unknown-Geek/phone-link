@@ -498,6 +498,7 @@ private final class FakeEngine: EngineProtocol, Sendable {
 
     func stop() async throws {}
     func systemEvent(event: SystemEvent) {}
+    func networkChanged() async {}
     func version() -> String { "test" }
 }
 
