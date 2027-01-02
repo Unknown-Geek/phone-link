@@ -369,7 +369,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         self.statusBar = statusBar
         statusBar.start()
         shareXPC?.start()
-        connectedCamera.activateExtension()
         controller.start()
         updates.start()
 

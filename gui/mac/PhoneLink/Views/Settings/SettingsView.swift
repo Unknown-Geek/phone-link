@@ -28,9 +28,6 @@ struct SettingsView: View {
             SettingsFilesPane()
                 .tabItem { Label("Files", systemImage: "doc.on.doc") }
                 .tag(SettingsPane.files)
-            SettingsCameraPane()
-                .tabItem { Label("Camera", systemImage: "web.camera") }
-                .tag(SettingsPane.camera)
             SettingsMirroringPane()
                 .tabItem { Label("Phone Screen", systemImage: "apps.iphone") }
                 .tag(SettingsPane.mirroring)
@@ -43,7 +40,10 @@ struct SettingsView: View {
         }
         // Without a window open the app has no Dock icon and is not active: the window would open
         // behind the active app's.
-        .onAppear { NSApp.activate() }
+        .onAppear {
+            if pane == .camera { pane = .general }
+            NSApp.activate()
+        }
         .alert(model.failure?.title ?? "", isPresented: failurePresented, presenting: model.failure) { _ in
         } message: { failure in
             Text(failure.message)

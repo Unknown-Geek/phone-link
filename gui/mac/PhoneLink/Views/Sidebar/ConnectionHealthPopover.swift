@@ -9,7 +9,6 @@ struct ConnectionHealthPopover: View {
     @Environment(EngineController.self) private var controller
     @Environment(DeviceStatusModel.self) private var deviceStatus
     @Environment(PhoneFilesModel.self) private var phoneFiles
-    @Environment(ConnectedCameraModel.self) private var camera
     @Environment(EarbudSwitcherModel.self) private var earbuds
 
     @State private var snapshot: ConnectionHealthSnapshot?
@@ -73,11 +72,6 @@ struct ConnectionHealthPopover: View {
                     title: String(localized: "Finder Integration"),
                     value: fileProviderLabel,
                     tint: fileProviderTint
-                )
-                healthRow(
-                    title: String(localized: "Virtual Webcam"),
-                    value: cameraExtensionLabel,
-                    tint: cameraExtensionTint
                 )
             }
 
@@ -219,26 +213,6 @@ struct ConnectionHealthPopover: View {
         guard phoneFiles.available, phoneFiles.enabled else { return .secondary }
         if phoneFiles.needsPermission { return .orange }
         return phoneFiles.state?.running == true ? .green : .orange
-    }
-
-    private var cameraExtensionLabel: String {
-        switch camera.extensionState {
-        case .active: String(localized: "Activated")
-        case .activating: String(localized: "Activating…")
-        case .needsApproval: String(localized: "Approval Needed")
-        case .needsRestart: String(localized: "Restart Required")
-        case .notRequested: String(localized: "Not Activated")
-        case .failed: String(localized: "Error")
-        }
-    }
-
-    private var cameraExtensionTint: Color {
-        switch camera.extensionState {
-        case .active: .green
-        case .activating, .needsApproval, .needsRestart: .orange
-        case .notRequested: .secondary
-        case .failed: .red
-        }
     }
 
     private func repair() async {

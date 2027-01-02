@@ -129,7 +129,6 @@ final class StatusBarController: NSObject {
         let hotspot = app.hotspot
         let files = app.fileTransfer
         let mirroring = app.mirroring
-        let camera = app.connectedCamera
         let earbuds = app.earbuds
         let media = app.mediaControls
 
@@ -160,7 +159,6 @@ final class StatusBarController: NSObject {
             || deviceStatus.ringMyPhone != nil
             || files.canSend
             || mirroring.isOffered
-            || camera.tile != nil
             || earbuds.tile != nil
 
         if hasControls {
@@ -224,12 +222,6 @@ final class StatusBarController: NSObject {
                         mirroring.openPhoneScreen()
                     }
                 })
-            }
-            if let tile = camera.tile {
-                let title = tile.state.map { "\(tile.title) (\($0))" } ?? tile.title
-                let item = actionItem(title, symbol: tile.symbol) { camera.toggleCamera() }
-                item.isEnabled = tile.isEnabled
-                menu.addItem(item)
             }
             if let tile = earbuds.tile {
                 let title = tile.state.map { "\(tile.title) (\($0))" } ?? tile.title

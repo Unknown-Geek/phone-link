@@ -12,7 +12,6 @@ struct PhoneControlGroups: View {
     let files: FileTransferModel
     let navigator: AppNavigator
     let mirroring: ScreenMirroringModel
-    let camera: ConnectedCameraModel
     let earbuds: EarbudSwitcherModel
     let media: MediaControlsModel
     let separatesFirstGroup: Bool
@@ -24,7 +23,6 @@ struct PhoneControlGroups: View {
             || deviceStatus.ringMyPhone != nil
             || files.canSend
             || mirroring.isOffered
-            || camera.tile != nil
             || earbuds.tile != nil
 
         if hasControls {
@@ -36,7 +34,6 @@ struct PhoneControlGroups: View {
             RingPhoneItems(deviceStatus: deviceStatus)
             SendFilesItem(files: files, navigator: navigator)
             PhoneScreenItem(mirroring: mirroring)
-            WebcamItem(camera: camera)
             EarbudItem(earbuds: earbuds)
         }
 
@@ -47,7 +44,7 @@ struct PhoneControlGroups: View {
     /// Any group shows.
     var showsAnything: Bool {
         deviceStatus.doNotDisturb != nil || deviceStatus.ringer != nil || hotspot.item != nil
-            || deviceStatus.ringMyPhone != nil || files.canSend || mirroring.isOffered || camera.tile != nil
+            || deviceStatus.ringMyPhone != nil || files.canSend || mirroring.isOffered
             || earbuds.tile != nil || (media.isShown && media.selected != nil)
     }
 }
@@ -119,24 +116,6 @@ private struct PhoneScreenItem: View {
             } label: {
                 Label("Open Phone Screen", systemImage: "iphone")
             }
-        }
-    }
-}
-
-/// The virtual webcam: opens its control window while the camera is in use, otherwise turns
-/// "Use as a camera" on or off; nothing while the phone cannot be a camera.
-private struct WebcamItem: View {
-    let camera: ConnectedCameraModel
-
-    var body: some View {
-        if let tile = camera.tile {
-            let title = tile.state.map { "\(tile.title) (\($0))" } ?? tile.title
-            Button {
-                camera.toggleCamera()
-            } label: {
-                Label(title, systemImage: tile.symbol)
-            }
-            .disabled(!tile.isEnabled)
         }
     }
 }

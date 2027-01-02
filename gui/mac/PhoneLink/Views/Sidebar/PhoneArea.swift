@@ -275,7 +275,7 @@ private struct ConnectionNotice: View {
 }
 
 /// The phone's controls, two per row, each only while the phone offers it: Do Not Disturb, Ringer,
-/// Hotspot, Find Phone, Send Files, Phone Screen, Virtual Webcam, Earbuds, Share Clipboard. While the
+/// Hotspot, Find Phone, Send Files, Phone Screen, Earbuds, Share Clipboard. While the
 /// phone is not connected its modes are unknown, so the tiles show names only and cannot be clicked
 /// — except Share Clipboard and Earbuds, settings this Mac keeps, which work then as they do in
 /// Settings.
@@ -284,7 +284,6 @@ private struct PhoneControlTiles: View {
     @Environment(DeviceStatusModel.self) private var deviceStatus
     @Environment(HotspotModel.self) private var hotspot
     @Environment(ScreenMirroringModel.self) private var mirroring
-    @Environment(ConnectedCameraModel.self) private var camera
     @Environment(EarbudSwitcherModel.self) private var earbuds
     @Environment(FileTransferModel.self) private var files
     @Environment(SettingsModel.self) private var settings
@@ -311,7 +310,6 @@ private struct PhoneControlTiles: View {
             deviceStatus.findPhoneTile,
             files.canSend ? PhoneControlTile(.sendFiles, String(localized: "Send Files"), symbol: "arrow.up.doc") : nil,
             mirroring.isOffered ? PhoneControlTile(.phoneScreen, String(localized: "Phone Screen"), symbol: "apps.iphone") : nil,
-            camera.tile,
             earbuds.tile,
             settings.clipboardTile,
         ]
@@ -335,7 +333,7 @@ private struct PhoneControlTiles: View {
         case .phoneScreen:
             NSApp.activate()
             mirroring.openPhoneScreen()
-        case .camera: camera.toggleCamera()
+        case .camera: break
         case .earbuds: earbuds.toggle()
         case .clipboard: settings.toggleClipboardSharing()
         }

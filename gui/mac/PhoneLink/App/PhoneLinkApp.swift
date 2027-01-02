@@ -44,7 +44,6 @@ struct PhoneCommands: Commands {
                     files: app.fileTransfer,
                     navigator: app.navigator,
                     mirroring: app.mirroring,
-                    camera: app.connectedCamera,
                     earbuds: app.earbuds,
                     media: app.mediaControls,
                     separatesFirstGroup: false
