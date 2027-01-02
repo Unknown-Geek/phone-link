@@ -25,7 +25,6 @@ authorized, sponsored, or approved by, Microsoft Corporation.
 - Browse your phone's contacts and write to them.
 - Browse recent photos.
 - Mirror your phone's screen, or one app, in a window (opens right-aligned at full height on your Desktop Space).
-- Use your phone's camera as a webcam, with a quick control tile.
 - Open your phone's storage in Finder.
 - Send files both ways, including a Finder Share Extension and an inbound file banner. Files from your phone go to Downloads › Mobile Devices.
 - Copy text or an image on one device and paste it on the other (live clipboard sync).
@@ -54,8 +53,7 @@ authorized, sponsored, or approved by, Microsoft Corporation.
     <td><img src="docs/images/apps.png" alt="Apps"></td>
   </tr>
   <tr>
-    <td><img src="docs/images/mirroring.png" alt="Phone screen and apps"></td>
-    <td><img src="docs/images/camera.png" alt="The phone as a camera"></td>
+    <td colspan="2" align="center"><img src="docs/images/mirroring.png" alt="Phone screen and apps"></td>
   </tr>
 </table>
 
