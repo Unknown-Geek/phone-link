@@ -123,7 +123,11 @@ which run offline.
 
 ## Support
 
-If you find this fork useful, you can support its development:
+If you find this fork useful, you can support its development. Sponsorships are optional: the app
+stays free and open source under the MIT License, and no features are gated behind payment.
+
+- [GitHub Sponsors](https://github.com/sponsors/Unknown-Geek)
+- [Buy Me A Coffee](https://buymeacoffee.com/shravanpandala)
 
 <a href="https://buymeacoffee.com/shravanpandala"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me A Coffee" height="41"></a>
 
