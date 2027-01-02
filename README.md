@@ -126,10 +126,10 @@ which run offline.
 If you find this fork useful, you can support its development. Sponsorships are optional: the app
 stays free and open source under the MIT License, and no features are gated behind payment.
 
-- [GitHub Sponsors](https://github.com/sponsors/Unknown-Geek)
-- [Buy Me A Coffee](https://buymeacoffee.com/shravanpandala)
-
-<a href="https://buymeacoffee.com/shravanpandala"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me A Coffee" height="41"></a>
+<p>
+  <a href="https://github.com/sponsors/Unknown-Geek"><img src="https://img.shields.io/badge/GitHub%20Sponsors-Sponsor-EA4AAA?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="GitHub Sponsors" height="41"></a>
+  <a href="https://buymeacoffee.com/shravanpandala"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me A Coffee" height="41"></a>
+</p>
 
 ## Credits
 
