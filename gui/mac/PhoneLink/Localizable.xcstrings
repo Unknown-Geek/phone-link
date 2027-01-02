@@ -2232,6 +2232,16 @@
         }
       }
     },
+    "Clipboard" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "클립보드"
+          }
+        }
+      }
+    },
     "Clipboard sharing is turned off on this Mac." : {
       "localizations" : {
         "ko" : {

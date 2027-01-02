@@ -263,7 +263,7 @@ extension SettingsModel {
         let on = state.toggle
         return PhoneControlTile(
             .clipboard,
-            String(localized: "Share Clipboard"),
+            String(localized: "Clipboard"),
             state: on ? String(localized: "On", comment: "Control state") : String(localized: "Off", comment: "Control state"),
             symbol: "doc.on.clipboard",
             isOn: on
